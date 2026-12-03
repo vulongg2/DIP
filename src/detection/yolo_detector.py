@@ -1,20 +1,9 @@
-\
-\
-\
-
-
 import os
 import torch
 from ultralytics import YOLO
 
 
 def resolve_yolo_weights(weights_name="yolov8s.pt"):
-\
-\
-\
-\
-\
-\
 
     candidates = [
         weights_name,
@@ -42,11 +31,6 @@ def resolve_yolo_weights(weights_name="yolov8s.pt"):
 
 class YOLODetector:
     def __init__(self, model_name="yolov8s.pt", conf=0.45, device=None):
-\
-\
-\
-\
-\
 
         self.device = device or ("cuda" if torch.cuda.is_available() else "cpu")
         weights_path = resolve_yolo_weights(model_name)
@@ -55,20 +39,6 @@ class YOLODetector:
         self.conf = conf
 
     def detect_and_track(self, frame, tracker_cfg=None):
-\
-\
-\
-\
-\
-\
-\
-\
-\
-\
-\
-\
-\
-\
 
         results = self.model.track(
             source=frame,

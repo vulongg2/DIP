@@ -1,34 +1,3 @@
-\
-\
-\
-\
-\
-\
-\
-\
-\
-\
-\
-\
-\
-\
-\
-\
-\
-\
-\
-\
-\
-\
-\
-\
-\
-\
-\
-\
-\
-
-
 import time
 import numpy as np
 try:
@@ -45,8 +14,6 @@ except ImportError:
 
 
 class GlobalIdentity:
-\
-\
 
     def __init__(self, global_id, feature, initial_cam, timestamp, color=None, initial_local_id=None):
         self.global_id = global_id
@@ -62,12 +29,6 @@ class GlobalIdentity:
         self.trajectory = []
 
     def update_feature(self, new_feature, alpha=0.85):
-\
-\
-\
-\
-\
-\
 
         if new_feature is None:
             return
@@ -110,8 +71,6 @@ class GlobalIdentity:
 
 
 class GlobalIdentityManager:
-\
-\
 
     def __init__(self, reid_backend="custom", reid_model_path="custom_reid_net.pth", similarity_thresh=0.65, use_topology=True):
 
@@ -143,10 +102,6 @@ class GlobalIdentityManager:
 
     @staticmethod
     def _is_box_occluded(box, sibling_boxes, iou_thresh=0.15, overlap_thresh=0.25):
-\
-\
-\
-\
 
         if not sibling_boxes or box is None:
             return False
@@ -293,9 +248,6 @@ class GlobalIdentityManager:
         return gid, identity.color, False, 1.0
 
     def match_or_create(self, cam_id, local_track_id, crop_bgr, box, current_time=None, sibling_boxes=None):
-\
-\
-\
 
         if current_time is None:
             current_time = time.time()
@@ -319,13 +271,6 @@ class GlobalIdentityManager:
         return self._register_new(key, cam_id, local_track_id, feat, box, current_time, best_sim)
 
     def match_batch(self, cam_id, detections, current_time=None):
-\
-\
-\
-\
-\
-\
-\
 
         if current_time is None:
             current_time = time.time()

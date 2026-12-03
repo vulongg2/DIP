@@ -1,11 +1,3 @@
-\
-\
-\
-\
-\
-\
-
-
 import os
 import sys
 import time
@@ -31,14 +23,6 @@ from src.tracking import resolve_tracker_config
 
 
 def normalize_camera_source(raw_src):
-\
-\
-\
-\
-\
-\
-\
-\
 
     if raw_src is None:
         return None
@@ -76,11 +60,6 @@ def apply_rotation(img, angle_deg):
 
 
 class ThreadedCameraStream:
-\
-\
-\
-\
-\
 
     _env_lock = threading.Lock()
 
@@ -245,11 +224,6 @@ class ThreadedCameraStream:
 
 
 class VirtualMultiCamSimulator:
-\
-\
-\
-\
-\
 
     def __init__(self, cap):
         self.cap = cap

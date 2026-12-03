@@ -1,20 +1,9 @@
-\
-\
-\
-\
-
-
 import cv2
 import numpy as np
 
 
 class FloorPlanRenderer:
     def __init__(self, width=480, height=360):
-\
-\
-\
-\
-\
 
         self.width = width
         self.height = height
@@ -25,12 +14,6 @@ class FloorPlanRenderer:
         }
 
     def render(self, active_positions, topology=None):
-\
-\
-\
-\
-\
-\
 
 
         plan = np.ones((self.height, self.width, 3), dtype=np.uint8) * 245
@@ -82,10 +65,6 @@ class FloorPlanRenderer:
 
 
 def draw_hud_header(frame, title, fps, tracker_name="BoT-SORT+ReID"):
-\
-\
-\
-\
 
     h, w = frame.shape[:2]
     overlay = frame.copy()

@@ -1,15 +1,3 @@
-\
-\
-\
-\
-\
-\
-\
-\
-\
-\
-
-
 import torch
 import torch.nn as nn
 import torch.nn.functional as F
@@ -17,10 +5,6 @@ import torchvision.models as models
 
 
 class MetricLearningHead(nn.Module):
-\
-\
-\
-\
 
     def __init__(self, in_features, embedding_dim=512, num_classes=None):
         super().__init__()
@@ -52,10 +36,6 @@ class MetricLearningHead(nn.Module):
 
 
 class CustomReIDNet(nn.Module):
-\
-\
-\
-\
 
     def __init__(self, embedding_dim=512, num_classes=0, pretrained=True):
         super().__init__()
@@ -80,13 +60,6 @@ class CustomReIDNet(nn.Module):
 
 
 class TripletLoss(nn.Module):
-\
-\
-\
-\
-\
-\
-\
 
     def __init__(self, margin=0.3):
         super().__init__()
@@ -94,9 +67,6 @@ class TripletLoss(nn.Module):
         self.ranking_loss = nn.MarginRankingLoss(margin=margin)
 
     def forward(self, inputs, targets):
-\
-\
-\
 
         n = inputs.size(0)
 

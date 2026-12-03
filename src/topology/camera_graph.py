@@ -1,25 +1,3 @@
-\
-\
-\
-\
-\
-\
-\
-\
-\
-\
-\
-\
-\
-\
-\
-\
-\
-\
-\
-\
-
-
 import os
 import json
 import networkx as nx
@@ -27,10 +5,6 @@ import networkx as nx
 
 class CameraTopology:
     def __init__(self, config_path=None):
-\
-\
-\
-\
 
         self.graph = nx.Graph()
         if config_path and os.path.exists(config_path):
@@ -39,10 +13,6 @@ class CameraTopology:
             self._build_default_topology()
 
     def _build_default_topology(self):
-\
-\
-\
-\
 
 
         self.graph.add_node("Cam_1", name="Entrance (Cua vao)", zone_id=1, coords=(100, 200))
@@ -84,13 +54,6 @@ class CameraTopology:
         return self.graph.has_edge(cam_a, cam_b)
 
     def is_transition_valid(self, prev_cam, new_cam, time_delta_sec):
-\
-\
-\
-\
-\
-\
-\
 
 
         if prev_cam == new_cam:

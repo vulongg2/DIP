@@ -1,14 +1,3 @@
-\
-\
-\
-\
-\
-\
-\
-\
-\
-
-
 import os
 import sys
 import time
@@ -35,15 +24,6 @@ from src.tracking import resolve_tracker_config
 
 
 def normalize_camera_source(raw_src):
-\
-\
-\
-\
-\
-\
-\
-\
-\
 
     s = str(raw_src).strip()
     if not s:
@@ -69,8 +49,6 @@ def normalize_camera_source(raw_src):
 
 
 def prompt_3_camera_sources():
-\
-\
 
     print("=" * 70)
     print(" NHAP DIA CHI 3 CAMERA IP / WEBCAM (MULTI-CAMERA MTMCT SETUP)")
@@ -145,11 +123,6 @@ def parse_args():
 
 
 class ThreadedCameraStream:
-\
-\
-\
-\
-\
 
     _env_lock = threading.Lock()
 
@@ -326,11 +299,6 @@ class ThreadedCameraStream:
 
 
 class VirtualMultiCamSimulator:
-\
-\
-\
-\
-\
 
     def __init__(self, cap):
         self.cap = cap
@@ -365,8 +333,6 @@ class VirtualMultiCamSimulator:
 
 
 def draw_floorplan(width, height, active_positions, topology):
-\
-\
 
     plan = np.ones((height, width, 3), dtype=np.uint8) * 245
 

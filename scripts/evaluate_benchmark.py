@@ -1,12 +1,3 @@
-\
-\
-\
-\
-\
-\
-\
-
-
 import time
 import os
 import sys
@@ -103,9 +94,6 @@ def make_occluded_crop(bg_person, fg_person, alpha_area=0.45):
 
 
 def compute_idf1_metrics(gt_sequence, pred_sequence):
-\
-\
-\
 
     from scipy.optimize import linear_sum_assignment
 
@@ -150,12 +138,6 @@ def pred_sequence_with_gt(gt_seq, pred_seq):
 
 
 def run_mtmct_tied_person_eval(dataset):
-\
-\
-\
-\
-\
-\
 
     if not all(k in dataset and len(dataset[k]) >= 10 for k in ("1", "2", "3")):
         return []

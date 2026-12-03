@@ -1,13 +1,3 @@
-\
-\
-\
-\
-\
-\
-\
-\
-
-
 import time
 import cv2
 import numpy as np
@@ -27,12 +17,6 @@ class MTMCTPipeline:
                  similarity_thresh=0.65,
                  use_topology=True,
                  conf_thresh=0.45):
-\
-\
-\
-\
-\
-\
 
 
         self.detector = YOLODetector(model_name=detector_weights, conf=conf_thresh)
@@ -53,15 +37,6 @@ class MTMCTPipeline:
         print(f"[*] MTMCT Pipeline da san sang (Tracker Config: {self.tracker_cfg})")
 
     def process_frame(self, frame, cam_id="Cam_1", current_time=None):
-\
-\
-\
-\
-\
-\
-\
-\
-\
 
         if current_time is None:
             current_time = time.time()

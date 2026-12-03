@@ -1,12 +1,3 @@
-\
-\
-\
-\
-\
-\
-\
-
-
 import os
 import cv2
 import numpy as np
@@ -18,9 +9,6 @@ from .custom_reid_net import CustomReIDNet
 
 
 def resolve_model_path(filename):
-\
-\
-\
 
     candidates = [
         filename,
@@ -45,13 +33,6 @@ def resolve_model_path(filename):
 
 class ReIDExtractor:
     def __init__(self, backend="onnx", model_path="yolo26n-reid.onnx", device=None):
-\
-\
-\
-\
-\
-\
-\
 
         self.backend = backend
         self.device = device or ("cuda" if torch.cuda.is_available() else "cpu")
@@ -141,11 +122,6 @@ class ReIDExtractor:
             return None
 
     def _extract_dip_color_strips(self, crop_bgr):
-\
-\
-\
-\
-\
 
         img = cv2.resize(crop_bgr, (64, 128))
         lab = cv2.cvtColor(img, cv2.COLOR_BGR2LAB)
@@ -163,9 +139,6 @@ class ReIDExtractor:
         return self._l2_normalize(np.concatenate(hists).astype(np.float32))
 
     def extract_crop_feature(self, crop_bgr):
-\
-\
-\
 
         if crop_bgr is None or crop_bgr.size == 0:
             return None
@@ -200,11 +173,6 @@ class ReIDExtractor:
 
     @staticmethod
     def cosine_similarity(f1, f2):
-\
-\
-\
-\
-\
 
         if f1 is None or f2 is None:
             return 0.0
