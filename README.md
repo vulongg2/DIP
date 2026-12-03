@@ -79,8 +79,8 @@ python scripts/train_reid.py
 
 ## Tổ chức Dữ liệu (`outputs/`)
 
-- `outputs/crops/1`, `outputs/crops/2`: Ảnh crop người quen dùng trong tập huấn luyện (`33` và `15` ảnh).
-- `outputs/crops/3`: Ảnh crop người mới hoàn toàn chưa xuất hiện khi train (**Unseen ID 3**, `34` ảnh) dùng để đánh giá lỗi nhảy ID ngoài tập train (`total = 82` ảnh).
+- `outputs/crops/1`, `outputs/crops/2`: Ảnh crop người quen dùng trong tập huấn luyện ban đầu (`33` và `15` ảnh).
+- `outputs/crops/3` – `outputs/crops/8`: Ảnh crop **6 người mới hoàn toàn chưa xuất hiện khi train** (**Unseen IDs 3–8**, lần lượt `34, 35, 35, 35, 35, 45` ảnh), tổng cộng **`267` ảnh thực tế từ `8` người**.
 - `outputs/recordings/`: Video demo MP4 ghi lại quá trình theo dõi 3 camera thực tế qua các đợt thử nghiệm.
 - `outputs/debug_*`: Các ảnh/mẫu kiểm tra từng tình huống ánh sáng tối, đổi trang phục, quay góc, quay lại phòng; `outputs/live_tracks.csv` lưu log hành trình.
 
@@ -91,20 +91,20 @@ python scripts/train_reid.py
 ### 1. Hiệu năng phần cứng
 | Mô-đun | Độ trễ trung bình | Thông lượng |
 | :--- | :---: | :---: |
-| **YOLOv8n (Nano - 1 luồng)** | `10.65 ms` | `93.9 FPS` |
-| **YOLOv8s (Small - 1 luồng)** | `18.03 ms` | `55.5 FPS` |
-| **ReID (`onnx` backend, 512D)** | `2.25 ms / crop` | `444.3 crop/s` |
-| **ReID (`custom` backend, 512D)** | `5.34 ms / crop` | `187.3 crop/s` |
-| **ReID (`hybrid` backend, 1.264D)** | `8.87 ms / crop` | `112.7 crop/s` |
-| **NetworkX Topology Query** | `0.0078 ms / query` | `> 128.000 query/s` |
+| **YOLOv8n (Nano - 1 luồng)** | `10.74 ms` | `93.1 FPS` |
+| **YOLOv8s (Small - 1 luồng)** | `18.06 ms` | `55.4 FPS` |
+| **ReID (`onnx` backend, 512D)** | `2.37 ms / crop` | `422.1 crop/s` |
+| **ReID (`custom` backend, 512D)** | `5.01 ms / crop` | `199.6 crop/s` |
+| **ReID (`hybrid` backend, 1.264D)** | `8.63 ms / crop` | `115.9 crop/s` |
+| **NetworkX Topology Query** | `0.0076 ms / query` | `> 131.000 query/s` |
 
-### 2. Phân tách Dữ liệu Đã Train (`ID 1, 2`) vs Ngoài Dataset (`Unseen ID 3`, 82 ảnh)
+### 2. Phân tách Dữ liệu Đã Train (`ID 1, 2`) vs Ngoài Dataset (`Unseen IDs 3–8`, 267 ảnh)
 | Backend | Ngưỡng | Same-ID (TB) | Unseen-Diff (TB) | Margin | TAR | FMR (Unseen) |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: |
-| `custom` (2-ID cũ) | `0.25` | `0.768` | `0.212` | `0.556` | `100.0%` | `42.4%` |
-| `custom` | `0.50` | `0.768` | `0.212` | `0.556` | `99.2%` | `4.5%` |
-| `onnx` | `0.45` | `0.611` | `0.354` | `0.257` | `91.7%` | `8.0%` |
-| **`hybrid` (Đề xuất)** | **`0.45`** | **`0.743`** | **`0.350`** | **`0.393`** | **`100.0%`** | **`8.5%`** |
+| `custom` (2-ID cũ) | `0.25` | `0.691` | `0.331` | `0.360` | `98.6%` | `70.3%` |
+| `custom` | `0.50` | `0.691` | `0.331` | `0.360` | `87.6%` | `18.2%` |
+| `onnx` | `0.45` | `0.596` | `0.351` | `0.245` | `85.7%` | `9.9%` |
+| **`hybrid` (Đề xuất)** | **`0.45`** | **`0.699`** | **`0.402`** | **`0.298`** | **`97.1%`** | **`30.5%`** |
 
 ### 3. Chuỗi MTMCT 3 Camera + Tied Person (Chồng lấn 45%)
 | Phương án | IDF1 | ID Switches | Số ID (`GT = 3`) | EMA Freeze (`OccFrz`) |
