@@ -1,10 +1,10 @@
-"""
-Script Huấn luyện / Fine-tune Customized ReID Model với Metric Learning (Triplet Loss + BNNeck).
-Đáp ứng yêu cầu 'customized model' và 'metric learning' trong đề bài BTL DIP.
+\
+\
+\
+\
+\
+\
 
-Huấn luyện trực tiếp trên các ảnh crop đã thu thập trong outputs/crops/
-hoặc bất kỳ bộ dataset ReID nào (Market-1501, Duke, dữ liệu tự thu thập).
-"""
 
 import os
 import sys
@@ -30,7 +30,7 @@ from src.reid.custom_reid_net import CustomReIDNet, TripletLoss
 
 
 class CropReIDDataset(Dataset):
-    """Dataset đọc các folder ảnh crop theo person_id: outputs/crops/<track_id>/*.jpg"""
+
     def __init__(self, root_dir="outputs/crops", transform=None):
         self.samples = []
         self.transform = transform

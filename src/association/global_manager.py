@@ -1,33 +1,33 @@
-"""
-Global Identity Manager (Online Cross-Camera & Single-Camera ReID Association).
-Quản lý tập hợp danh tính toàn cục (Global ID Gallery), cập nhật đặc trưng động (EMA),
-ràng buộc loại trừ không gian (Spatial Mutual Exclusion) và lưu trữ hành trình (Trajectory).
+\
+\
+\
+\
+\
+\
+\
+\
+\
+\
+\
+\
+\
+\
+\
+\
+\
+\
+\
+\
+\
+\
+\
+\
+\
+\
+\
+\
+\
 
-========================================================================================
-LUỒNG LOGIC CỐT LÕI CỦA BỘ QUẢN LÝ DANH TÍNH TOÀN CỤC (`GlobalIdentityManager`):
-Khi nhận vào 1 đối tượng `(cam_id, local_track_id, crop_bgr, box, current_time)` từ `pipeline.py`:
-1. Tra cứu bộ nhớ đệm `(cam_id, local_track_id)` trong `local_to_global`:
-   - Nếu `local_track_id` này đã được cấp `Global ID` từ các frame trước -> Giữ nguyên `Global ID` đó!
-   - Cứ mỗi 15 frame, trích xuất lại vector đặc trưng của ảnh `crop_bgr` và cập nhật làm mượt bằng
-     bộ lọc thông thấp EMA (Exponential Moving Average) với hệ số alpha = 0.90.
-
-2. Nếu là `local_track_id` MỚI (vừa bước vào camera hoặc vừa bị mất dấu rồi xuất hiện lại):
-   - Gọi `ReIDExtractor.extract_crop_feature(crop_bgr)` để lấy vector đặc trưng 512 chiều `feat`.
-   - Duyệt qua toàn bộ các đối tượng đang lưu trong `Gallery` (`self.gallery`) và lọc qua 3 tầng:
-     + Tầng 1 - Ràng buộc Loại trừ Không gian (Spatial Mutual Exclusion):
-       Nếu ứng viên trong Gallery đang xuất hiện CÙNG LÚC trên cùng camera (trong vòng 1.5 giây)
-       với một `local_track_id` khác -> Chắc chắn là 2 người khác nhau đứng cạnh nhau -> Bỏ qua!
-     + Tầng 2 - Ràng buộc Đồ thị Không gian - Thời gian (`CameraTopology.is_transition_valid`):
-       Kiểm tra thời gian di chuyển giữa `last_cam` và `cam_id` hiện tại có nằm trong `[min_sec, max_sec]` không.
-     + Tầng 3 - So khớp Độ tương đồng Cosine (`cosine_similarity`):
-       Tìm ứng viên có điểm tương đồng Cosine cao nhất (`best_sim`).
-
-3. Ra quyết định:
-   - Nếu `best_sim >= similarity_thresh` (mặc định 0.65): Khớp thành công (`REID_MATCH`) -> Gán lại `Global ID` cũ,
-     cập nhật EMA vector đặc trưng với alpha = 0.80.
-   - Ngược lại (`best_sim < similarity_thresh`): Cấp mới hoàn toàn một `Global ID` (`NEW_GLOBAL_ID`).
-========================================================================================
-"""
 
 import time
 import numpy as np
@@ -45,9 +45,9 @@ except ImportError:
 
 
 class GlobalIdentity:
-    """
-    Lớp lưu trữ hồ sơ của 1 người (1 Global ID) xuyên suốt toàn hệ thống đa camera.
-    """
+\
+\
+
     def __init__(self, global_id, feature, initial_cam, timestamp, color=None, initial_local_id=None):
         self.global_id = global_id
         self.feature = feature
@@ -62,13 +62,13 @@ class GlobalIdentity:
         self.trajectory = []
 
     def update_feature(self, new_feature, alpha=0.85):
-        """
-        Cập nhật vector đặc trưng ngoại hình theo Trung bình trượt hàm mũ (Exponential Moving Average - EMA).
-        Đóng vai trò như một BỘ LỌC THÔNG THẤP (Low-pass Filter) trong xử lý tín hiệu số:
-            f_t = normalize( alpha * f_{t-1} + (1 - alpha) * f_new )
-        Giúp giữ lại 85% đặc trưng gốc ổn định của người đó và chỉ hấp thụ 15% sự thay đổi góc nhìn mới,
-        chống lại hiện tượng trôi đặc trưng (Feature Drift) khi người đó bị che khuất tạm thời.
-        """
+\
+\
+\
+\
+\
+\
+
         if new_feature is None:
             return
         updated = alpha * self.feature + (1.0 - alpha) * new_feature
@@ -78,7 +78,7 @@ class GlobalIdentity:
             self.feature = updated / norm
 
     def add_trajectory_point(self, cam_id, box, timestamp, local_track_id=None):
-        """Ghi nhận thêm 1 tọa độ vị trí mới vào lịch sử di chuyển của đối tượng."""
+
         x1, y1, x2, y2 = box
         center = ((x1 + x2) // 2, (y1 + y2) // 2)
         self.trajectory.append({
@@ -95,7 +95,7 @@ class GlobalIdentity:
 
     @staticmethod
     def _generate_color(idx):
-        """Bảng màu BGR tươi sáng cố định cho từng Global ID để dễ phân biệt bằng mắt thường."""
+
         colors = [
             (0, 255, 0),
             (255, 128, 0),
@@ -110,9 +110,9 @@ class GlobalIdentity:
 
 
 class GlobalIdentityManager:
-    """
-    Bộ điều phối trung tâm quản lý Gallery danh tính toàn cục và thực hiện Re-Identification liên camera.
-    """
+\
+\
+
     def __init__(self, reid_backend="custom", reid_model_path="custom_reid_net.pth", similarity_thresh=0.65, use_topology=True):
 
         self.extractor = ReIDExtractor(backend=reid_backend, model_path=reid_model_path)
@@ -134,7 +134,7 @@ class GlobalIdentityManager:
         self.occluded_freezes = 0
 
     def reset(self):
-        """Xóa trắng bộ nhớ Gallery (dùng khi muốn chạy lại từ đầu)."""
+
         self.gallery.clear()
         self.local_to_global.clear()
         self.event_log.clear()
@@ -143,11 +143,11 @@ class GlobalIdentityManager:
 
     @staticmethod
     def _is_box_occluded(box, sibling_boxes, iou_thresh=0.15, overlap_thresh=0.25):
-        """
-        Kiểm tra đối tượng có đang bị chồng lấn / che khuất bởi người khác trong cùng khung hình không
-        ('tied person' / occlusion). Dùng cả IoU và tỷ lệ giao nhau trên diện tích chính nó
-        để bắt cả trường hợp người lớn đứng trước che người nhỏ phía sau.
-        """
+\
+\
+\
+\
+
         if not sibling_boxes or box is None:
             return False
         ax1, ay1, ax2, ay2 = box
@@ -169,7 +169,7 @@ class GlobalIdentityManager:
         return False
 
     def _is_candidate_eligible(self, gid, identity, cam_id, local_track_id, current_time):
-        """Kiểm tra 1 ứng viên trong Gallery có qua được cả 3 chốt chặn phi ngoại hình không."""
+
         time_delta = current_time - identity.last_seen_time
 
         if identity.total_detections < 4 and time_delta > 3.0:
@@ -185,7 +185,7 @@ class GlobalIdentityManager:
         return True
 
     def _find_best_candidate(self, feat, cam_id, local_track_id, current_time, exclude_gid=None):
-        """Tìm Global ID phù hợp nhất trong Gallery thỏa mãn các chốt chặn và Cosine Sim."""
+
         best_gid = None
         best_sim = -1.0
         if feat is None or len(self.gallery) == 0:
@@ -293,10 +293,10 @@ class GlobalIdentityManager:
         return gid, identity.color, False, 1.0
 
     def match_or_create(self, cam_id, local_track_id, crop_bgr, box, current_time=None, sibling_boxes=None):
-        """
-        Hàm xử lý đơn lẻ cho 1 đối tượng (giữ tương thích API cũ + bổ sung `sibling_boxes`
-        để kích hoạt Occlusion-Aware EMA Freeze khi có người khác đứng chồng lấn).
-        """
+\
+\
+\
+
         if current_time is None:
             current_time = time.time()
 
@@ -319,14 +319,14 @@ class GlobalIdentityManager:
         return self._register_new(key, cam_id, local_track_id, feat, box, current_time, best_sim)
 
     def match_batch(self, cam_id, detections, current_time=None):
-        """
-        Gán Global ID tối ưu đồng thời cho toàn bộ người trong 1 khung hình bằng thuật toán Hungarian
-        (Joint Bipartite Assignment + Occlusion-Aware EMA Freeze):
-        - Giải quyết triệt để bài toán 'tied person' khi 2 người đi sát hoặc tách khỏi nhau cùng lúc,
-          tránh tình trạng khớp tham lam theo thứ tự làm người này cướp mất ID của người kia.
-        - Input: detections = [{"local_track_id": int, "crop_bgr": np.ndarray, "box": (x1,y1,x2,y2)}, ...]
-        - Output: list[(global_id, color, is_new, similarity)] theo đúng thứ tự detections.
-        """
+\
+\
+\
+\
+\
+\
+\
+
         if current_time is None:
             current_time = time.time()
         if not detections:
@@ -406,7 +406,7 @@ class GlobalIdentityManager:
         return results
 
     def get_active_identities(self, timeout_sec=30.0):
-        """Lấy danh sách các Global ID đang hoạt động (xuất hiện trong vòng `timeout_sec` giây gần nhất)."""
+
         current_time = time.time()
         active = {}
         for gid, identity in self.gallery.items():

@@ -1,10 +1,10 @@
-"""
-Web Dashboard Giám Sát & Tái Định Danh Đa Camera (Indoor MTMCT Vision Command Center).
-Đề tài: CVFP26BCPPRJC008 - Xử lý ảnh số (DIP) & Metric Learning.
+\
+\
+\
+\
+\
+\
 
-Khởi chạy:
-    streamlit run scripts/run_dashboard.py
-"""
 
 import os
 import sys
@@ -31,15 +31,15 @@ from src.tracking import resolve_tracker_config
 
 
 def normalize_camera_source(raw_src):
-    """
-    Chuẩn hóa chuỗi địa chỉ IP / URL camera do người dùng nhập vào:
-    - Nếu để trống ("" hoặc toàn khoảng trắng) -> trả về None (BỎ QUA / SKIP camera này).
-    - Nếu nhập số '0', '1', '2' -> trả về int (0, 1, 2) để mở cổng USB Webcam máy tính.
-    - Nếu nhập file video có thật ('video1.mp4') -> trả về đường dẫn file.
-    - Nếu chỉ nhập IP:Port (VD: '192.168.1.10:8080') -> tự động thêm 'http://' và '/video'.
-    - Nếu chỉ nhập IP (VD: '192.168.1.10') -> tự động thêm 'http://192.168.1.10:8080/video'.
-    - Nếu nhập 'rtsp://...' hoặc 'http://...' -> giữ nguyên đường dẫn.
-    """
+\
+\
+\
+\
+\
+\
+\
+\
+
     if raw_src is None:
         return None
     s = str(raw_src).strip()
@@ -65,7 +65,7 @@ def normalize_camera_source(raw_src):
 
 
 def apply_rotation(img, angle_deg):
-    """Xoay khung hình theo các góc 90, 180, 270 độ."""
+
     if angle_deg == 90:
         return cv2.rotate(img, cv2.ROTATE_90_CLOCKWISE)
     elif angle_deg == 180:
@@ -76,12 +76,12 @@ def apply_rotation(img, angle_deg):
 
 
 class ThreadedCameraStream:
-    """
-    Đọc & giải mã luồng camera hoàn toàn bất đồng bộ trong background thread:
-    - Kết nối RTSP/HTTP song song trong background với timeout 3s (không bị treo 30s).
-    - Ưu tiên UDP low-latency và tự động lùi về TCP nếu app chỉ hỗ trợ TCP.
-    - Không giữ Lock khi đọc mạng / giải mã H.264.
-    """
+\
+\
+\
+\
+\
+
     _env_lock = threading.Lock()
 
     def __init__(self, src):
@@ -245,12 +245,12 @@ class ThreadedCameraStream:
 
 
 class VirtualMultiCamSimulator:
-    """
-    Giả lập 3 góc camera indoor từ 1 luồng webcam duy nhất:
-    Cam 1: Khu vực bên trái (Cửa vào - Zone 1)
-    Cam 2: Khu vực giữa (Hành lang - Zone 2)
-    Cam 3: Khu vực bên phải (Phòng làm việc - Zone 3)
-    """
+\
+\
+\
+\
+\
+
     def __init__(self, cap):
         self.cap = cap
 

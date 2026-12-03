@@ -1,14 +1,14 @@
-"""
-Live Camera Multi-Target Tracking & ReID.
-Bật camera lên là nhận diện ngay lập tức với YOLOv8 + BoT-SORT + ReID Online Association.
-- Tự động nhận diện lại đúng Global ID khi người đi ra khỏi khung hình rồi bước vào lại.
-- Hiển thị HUD thời gian thực: FPS, số người, độ tương đồng ReID, thiết bị (CUDA/CPU).
-- Phím tắt:
-    'q' : Thoát chương trình
-    'r' : Reset lại bộ nhớ ReID Gallery (test lại từ đầu)
-    's' : Chụp ảnh snapshot lưu vào outputs/
-    'h' : Bật / tắt bảng HUD thông tin
-"""
+\
+\
+\
+\
+\
+\
+\
+\
+\
+\
+
 
 import os
 import sys
@@ -52,7 +52,7 @@ def parse_args():
 
 
 def draw_fancy_box(img, pt1, pt2, color, thickness=2, corner_len=15):
-    """Vẽ bounding box kèm 4 góc nổi bật cho giao diện chuyên nghiệp."""
+
     x1, y1 = pt1
     x2, y2 = pt2
     cv2.rectangle(img, (x1, y1), (x2, y2), color, 1)

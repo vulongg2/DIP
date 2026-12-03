@@ -1,11 +1,11 @@
-"""
-Script Benchmark & Đánh Giá Định Lượng Thực Nghiệm (Quantitative Evaluation Suite).
-Đánh giá khách quan cả 3 phương diện theo chuẩn học thuật MTMCT:
-1. Tốc độ & Độ trễ từng mô-đun trên phần cứng GPU/CPU (Latency & FPS).
-2. Độ phân tách đặc trưng trên danh tính ĐÃ THẤY (Seen) vs NGOÀI TẬP TRAIN (Unseen / Out-of-Dataset).
-3. Chỉ số Tracking chuẩn MOT/MTMCT (IDF1, IDP, IDR, ID Switches) trên kịch bản đa camera
-   và kịch bản 'Tied Person' (2 người đứng chồng lấn / che khuất nhau).
-"""
+\
+\
+\
+\
+\
+\
+\
+
 
 import time
 import os
@@ -30,7 +30,7 @@ from src.association.global_manager import GlobalIdentityManager
 
 
 def load_real_crop_dataset(root_dir="outputs/crops"):
-    """Nạp dữ liệu ảnh crop thực tế theo thư mục ID (outputs/crops/<id>/*.jpg)."""
+
     dataset = {}
     if not os.path.exists(root_dir):
         return dataset
@@ -47,7 +47,7 @@ def load_real_crop_dataset(root_dir="outputs/crops"):
 
 
 def evaluate_unseen_separation(dataset, backend, model_path, thresh):
-    """Đo TAR (cùng người), FMR (nhầm khác người - đặc biệt người ngoài tập train) và Margin."""
+
     ext = ReIDExtractor(backend=backend, model_path=resolve_model_path(model_path))
     feats = {cid: [ext.extract_crop_feature(c) for c in imgs] for cid, imgs in dataset.items()}
 
@@ -93,7 +93,7 @@ def evaluate_unseen_separation(dataset, backend, model_path, thresh):
 
 
 def make_occluded_crop(bg_person, fg_person, alpha_area=0.45):
-    """Tạo ảnh crop 'Tied Person' thực tế: ghép nửa thân người fg đè lên người bg."""
+
     h, w = bg_person.shape[:2]
     fg_resized = cv2.resize(fg_person, (w, h))
     occ = bg_person.copy()
@@ -103,10 +103,10 @@ def make_occluded_crop(bg_person, fg_person, alpha_area=0.45):
 
 
 def compute_idf1_metrics(gt_sequence, pred_sequence):
-    """
-    Tính chỉ số chuẩn IDF1, IDP, IDR, IDSW trên chuỗi (frame_idx, gt_id, pred_gid).
-    Áp dụng thuật toán ghép cặp 1-1 tối ưu giữa tập GT IDs và tập Predicted GIDs.
-    """
+\
+\
+\
+
     from scipy.optimize import linear_sum_assignment
 
     gt_ids = sorted(set(x[1] for x in gt_sequence))
@@ -150,13 +150,13 @@ def pred_sequence_with_gt(gt_seq, pred_seq):
 
 
 def run_mtmct_tied_person_eval(dataset):
-    """
-    Xây dựng kịch bản đánh giá MTMCT + 'Tied Person' từ ảnh thật (Person 1, Person 2, và Unseen Person 3):
-    - Giai đoạn 1 (0-12s): Người 1 đi Cam_1 -> Cam_2 -> Cam_3.
-    - Giai đoạn 2 (13-22s): Người lạ ngoài dataset (Person 3) đi Cam_1 -> Cam_2 và ĐỨNG CHỒNG LẤN ('Tied Person')
-      cùng Người 1 tại Cam_2 (hộp bao chồng IoU > 0.30, ảnh crop bị che khuất 45%).
-    - Giai đoạn 3 (23-35s): Hai người tách nhau ra; Người 2 đi vào Cam_1 -> Cam_2; Người 1 & Người 3 quay về Cam_1.
-    """
+\
+\
+\
+\
+\
+\
+
     if not all(k in dataset and len(dataset[k]) >= 10 for k in ("1", "2", "3")):
         return []
 

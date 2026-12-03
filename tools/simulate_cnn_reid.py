@@ -1,8 +1,8 @@
-"""
-Mô phỏng trực quan động: Phép tích chập (Convolution) giữa Ma trận Pixel và Trọng số w,
-quá trình nén thành Vector đặc trưng và so sánh khoảng cách giữa 2 Camera.
-Khởi chạy: python simulate_cnn_reid.py
-"""
+\
+\
+\
+\
+
 
 import sys
 import time

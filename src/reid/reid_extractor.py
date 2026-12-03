@@ -1,11 +1,11 @@
-"""
-ReID Feature Extractor & DIP Preprocessing Module (Bước 3 & Module 4).
-Đảm nhiệm:
-1. Tiền xử lý ảnh số (DIP): Đổi hệ màu BGR -> RGB, Nội suy Bilinear Resize (128x256), Chuẩn hóa Z-Score ImageNet.
-2. Trích xuất vector đặc trưng 512 chiều chuẩn hóa L2 qua 2 Backend:
-   - 'custom': Mạng PyTorch CustomReIDNet (MobileNetV3 + BNNeck + Triplet Loss).
-   - 'onnx'  : Mô hình ONNX Runtime tốc độ cao (yolo26n-reid.onnx).
-"""
+\
+\
+\
+\
+\
+\
+\
+
 
 import os
 import cv2
@@ -18,10 +18,10 @@ from .custom_reid_net import CustomReIDNet
 
 
 def resolve_model_path(filename):
-    """
-    Tự động tìm đường dẫn file trọng số trong thư mục gốc, models/, hoặc models/checkpoints/.
-    Bỏ qua các file con trỏ Git LFS bị lỗi (<10KB khi người dùng tải bằng Download ZIP).
-    """
+\
+\
+\
+
     candidates = [
         filename,
         os.path.join("models", filename),
@@ -45,14 +45,14 @@ def resolve_model_path(filename):
 
 class ReIDExtractor:
     def __init__(self, backend="onnx", model_path="yolo26n-reid.onnx", device=None):
-        """
-        Khởi tạo bộ trích xuất đặc trưng ReID.
-        - backend:
-            + 'custom': Mạng PyTorch CustomReIDNet (MobileNetV3 + BNNeck + Triplet Loss).
-            + 'onnx'  : Mô hình ONNX Runtime tổng quát (yolo26n-reid.onnx).
-            + 'hybrid': Kết hợp Deep (Custom + ONNX) & DIP Spatial Root-HSV Strips
-                        chống quá khớp trên dữ liệu ngoài tập train (Unseen Generalization).
-        """
+\
+\
+\
+\
+\
+\
+\
+
         self.backend = backend
         self.device = device or ("cuda" if torch.cuda.is_available() else "cpu")
         self._clahe = cv2.createCLAHE(clipLimit=2.0, tileGridSize=(8, 8))
@@ -141,12 +141,12 @@ class ReIDExtractor:
             return None
 
     def _extract_dip_color_strips(self, crop_bgr):
-        """
-        Đặc trưng Xử lý ảnh số thuần (Spatial Root-HSV Strips):
-        - Lấy vùng lõi 50% chính giữa theo bề ngang để loại bỏ nền tường/cửa phía sau.
-        - Chia 3 dải cơ thể (ngực trên, bụng/hông, quần/chân) tính lược đồ màu H-S và độ sáng V
-          kèm chuẩn hóa Hellinger (căn bậc hai) giúp tăng khả năng phân biệt người ngoài dataset.
-        """
+\
+\
+\
+\
+\
+
         img = cv2.resize(crop_bgr, (64, 128))
         lab = cv2.cvtColor(img, cv2.COLOR_BGR2LAB)
         l, a, b = cv2.split(lab)
@@ -163,10 +163,10 @@ class ReIDExtractor:
         return self._l2_normalize(np.concatenate(hists).astype(np.float32))
 
     def extract_crop_feature(self, crop_bgr):
-        """
-        Biến một bức ảnh cắt người (crop_bgr) thành Vector đặc trưng chuẩn hóa L2.
-        - Áp dụng tiền xử lý DIP: CLAHE trên kênh L (LAB) khử lệch sáng liên phòng.
-        """
+\
+\
+\
+
         if crop_bgr is None or crop_bgr.size == 0:
             return None
 
@@ -200,12 +200,12 @@ class ReIDExtractor:
 
     @staticmethod
     def cosine_similarity(f1, f2):
-        """
-        Tính độ tương đồng Cosine giữa 2 vector đặc trưng 512 chiều:
-            CosineSim(f1, f2) = (f1 · f2) / (||f1|| * ||f2||)
-        Vì cả f1 và f2 đều đã được chuẩn hóa L2 (||f1|| = ||f2|| = 1.0),
-        công thức rút gọn chỉ còn phép nhân tích vô hướng np.dot(f1, f2)!
-        """
+\
+\
+\
+\
+\
+
         if f1 is None or f2 is None:
             return 0.0
         return float(np.dot(f1, f2))

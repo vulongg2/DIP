@@ -1,8 +1,8 @@
-"""
-Mô phỏng trực quan động: Cách máy tính tìm ra trọng số tối ưu (Gradient Descent & Backpropagation).
-Hiển thị quả bóng trọng số w lăn từ đỉnh dốc (Loss cao) xuống đáy thung lũng (Loss = 0).
-Khởi chạy: python simulate_gradient_descent.py
-"""
+\
+\
+\
+\
+
 
 import sys
 import time

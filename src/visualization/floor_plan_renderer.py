@@ -1,8 +1,8 @@
-"""
-Floor Plan Renderer & Visualizer.
-Vẽ sơ đồ mặt bằng 2D (2D Indoor Floor Plan), ánh xạ tọa độ chuẩn hóa từ khung hình camera
-sang tọa độ mặt bằng thực tế và hiển thị vị trí thời gian thực xuyên camera.
-"""
+\
+\
+\
+\
+
 
 import cv2
 import numpy as np
@@ -10,12 +10,12 @@ import numpy as np
 
 class FloorPlanRenderer:
     def __init__(self, width=480, height=360):
-        """
-        Khởi tạo bản đồ mặt bằng 2D kích thước 480x360 gồm 3 khu vực (Zones):
-        - Cam_1 (Zone 1): Lối vào (Entrance)
-        - Cam_2 (Zone 2): Hành lang (Hallway)
-        - Cam_3 (Zone 3): Phòng học / Văn phòng (Office)
-        """
+\
+\
+\
+\
+\
+
         self.width = width
         self.height = height
         self.zones = {
@@ -25,13 +25,13 @@ class FloorPlanRenderer:
         }
 
     def render(self, active_positions, topology=None):
-        """
-        Vẽ sơ đồ mặt bằng khu vực 2D (Floor Plan) hiển thị vị trí của các đối tượng.
-        Đầu vào:
-            active_positions: dict {global_id: {"cam_id": ..., "color": ..., "norm_x": ..., "norm_y": ...}}
-        Đầu ra:
-            plan: Ảnh BGR (360, 480, 3) biểu diễn bản đồ 2D thời gian thực.
-        """
+\
+\
+\
+\
+\
+\
+
 
         plan = np.ones((self.height, self.width, 3), dtype=np.uint8) * 245
 
@@ -82,11 +82,11 @@ class FloorPlanRenderer:
 
 
 def draw_hud_header(frame, title, fps, tracker_name="BoT-SORT+ReID"):
-    """
-    Vẽ thanh trạng thái bán trong suốt (Alpha Blending HUD) trên đầu khung hình camera.
-    Công thức trộn ảnh số (Alpha Blending):
-        I_out = 0.75 * I_overlay + 0.25 * I_frame
-    """
+\
+\
+\
+\
+
     h, w = frame.shape[:2]
     overlay = frame.copy()
     cv2.rectangle(overlay, (0, 0), (w, 36), (20, 20, 20), -1)

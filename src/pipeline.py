@@ -1,12 +1,12 @@
-"""
-Unified MTMCT Pipeline Module (Bộ điều phối trung tâm của hệ thống).
-Điều phối toàn diện quy trình 5 bước của Xử lý ảnh số (DIP):
-1. Thu nhận khung hình (Frame Ingestion)
-2. Phát hiện người bằng YOLOv8 (Detection) + Bám vết cục bộ Kalman Filter (BoT-SORT / ByteTrack)
-3. Cắt vùng quan tâm ROI (Cropping) & Trích xuất vector đặc trưng 512 chiều (ReID Feature Extraction)
-4. Kiểm tra ràng buộc đồ thị không - thời gian (NetworkX Spatial-Temporal Topology)
-5. Quản lý danh tính toàn cục (Global ID Management) & Quy đổi tọa độ Bản đồ 2D Floor Plan.
-"""
+\
+\
+\
+\
+\
+\
+\
+\
+
 
 import time
 import cv2
@@ -27,13 +27,13 @@ class MTMCTPipeline:
                  similarity_thresh=0.65,
                  use_topology=True,
                  conf_thresh=0.45):
-        """
-        Khởi tạo toàn bộ các mô hình AI và cấu trúc dữ liệu (chỉ chạy 1 lần khi bật chương trình).
-        - detector_weights: Trọng số YOLOv8 phát hiện người.
-        - reid_backend: 'custom' (mạng PyTorch BNNeck tự thiết kế) hoặc 'onnx' (chạy qua ONNX Runtime).
-        - similarity_thresh: Ngưỡng tương đồng Cosine (>= 0.65 thì gán cùng 1 Global ID).
-        - use_topology: Bật/tắt kiểm tra luật di chuyển giữa các phòng bằng đồ thị NetworkX.
-        """
+\
+\
+\
+\
+\
+\
+
 
         self.detector = YOLODetector(model_name=detector_weights, conf=conf_thresh)
 
@@ -53,16 +53,16 @@ class MTMCTPipeline:
         print(f"[*] MTMCT Pipeline da san sang (Tracker Config: {self.tracker_cfg})")
 
     def process_frame(self, frame, cam_id="Cam_1", current_time=None):
-        """
-        Xử lý trọn vẹn 1 khung hình (frame) từ 1 camera cụ thể.
-        - Input:
-            + frame: Ma trận ảnh BGR uint8 kích thước [H, W, 3] từ OpenCV.
-            + cam_id: Tên định danh camera hiện tại (VD: 'Cam_1', 'Cam_2', 'Cam_3').
-            + current_time: Thời gian thực (giây) để tính khoảng thời gian di chuyển Δt.
-        - Output:
-            + annotated_frame: Ảnh đã vẽ khung Bounding Box, Global ID và điểm tương đồng.
-            + detections_info: Danh sách thông tin tọa độ của từng người để vẽ lên bản đồ 2D.
-        """
+\
+\
+\
+\
+\
+\
+\
+\
+\
+
         if current_time is None:
             current_time = time.time()
 

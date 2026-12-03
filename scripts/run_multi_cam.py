@@ -1,13 +1,13 @@
-"""
-Multi-Camera Tracking & ReID Demo (Hỗ trợ 3 Camera IP / Điện thoại / Webcam theo chuẩn Extended Level 3).
-Đặc biệt:
-- Khi khởi chạy, chương trình cho phép nhập trực tiếp 3 địa chỉ IP Camera (VD: 192.168.1.10:8080)
-  hoặc đường dẫn RTSP/HTTP/Video cho Cam 1, Cam 2, Cam 3.
-- Nếu nhấn Enter bỏ trống ở Cam 1, hệ thống tự động chuyển sang chế độ Virtual 3-Camera từ 1 Webcam.
-- Hiển thị giao diện tổng hợp 4 khung hình (2x2 Grid):
-  [ Camera 1 (Zone 1) ]  [ Camera 2 (Zone 2) ]
-  [ Camera 3 (Zone 3) ]  [ Sơ đồ mặt bằng 2D Floor Plan (Vị trí & Đường đi) ]
-"""
+\
+\
+\
+\
+\
+\
+\
+\
+\
+
 
 import os
 import sys
@@ -35,16 +35,16 @@ from src.tracking import resolve_tracker_config
 
 
 def normalize_camera_source(raw_src):
-    """
-    Chuẩn hóa chuỗi địa chỉ IP / URL camera do người dùng nhập vào:
-    - Nếu nhập số ('0', '1', '2') -> giữ nguyên để mở cổng USB Webcam.
-    - Nếu nhập file video có thật ('video1.mp4') -> giữ nguyên.
-    - Nếu chỉ nhập IP:Port (VD: '192.168.1.10:8080' hoặc '192.168.1.10:4747')
-      -> Tự động thêm 'http://' và '/video' thành 'http://192.168.1.10:8080/video'.
-    - Nếu chỉ nhập mỗi IP (VD: '192.168.1.10')
-      -> Tự động thêm 'http://192.168.1.10:8080/video'.
-    - Nếu đã nhập đầy đủ 'http://...' hoặc 'rtsp://...' -> nếu thiếu '/video' ở cổng 8080/4747 thì tự bổ sung.
-    """
+\
+\
+\
+\
+\
+\
+\
+\
+\
+
     s = str(raw_src).strip()
     if not s:
         return ""
@@ -69,9 +69,9 @@ def normalize_camera_source(raw_src):
 
 
 def prompt_3_camera_sources():
-    """
-    Hiển thị giao diện nhập 3 địa chỉ IP Camera trên màn hình Console trước khi chạy.
-    """
+\
+\
+
     print("=" * 70)
     print(" NHAP DIA CHI 3 CAMERA IP / WEBCAM (MULTI-CAMERA MTMCT SETUP)")
     print("=" * 70)
@@ -107,7 +107,7 @@ def prompt_3_camera_sources():
 
 
 def apply_rotation(img, angle_deg):
-    """Xoay khung hinh theo cac goc 90, 180, 270 do."""
+
     if angle_deg == 90:
         return cv2.rotate(img, cv2.ROTATE_90_CLOCKWISE)
     elif angle_deg == 180:
@@ -145,12 +145,12 @@ def parse_args():
 
 
 class ThreadedCameraStream:
-    """
-    Doc & giai ma luong camera hoan toan bat dong bo trong background thread:
-    - Ket noi RTSP/HTTP song song trong background voi timeout 3 giay (khong bi treo 30s).
-    - Uu tien UDP low-latency va tu dong lui ve TCP neu app chi ho tro TCP.
-    - Khong giu Lock khi cap.read() / giai ma H.264, triet tieu tinh trang nghen luong chinh.
-    """
+\
+\
+\
+\
+\
+
     _env_lock = threading.Lock()
 
     def __init__(self, src):
@@ -326,12 +326,12 @@ class ThreadedCameraStream:
 
 
 class VirtualMultiCamSimulator:
-    """
-    Giả lập 3 góc camera indoor từ 1 luồng webcam duy nhất:
-    Cam 1: Khu vực bên trái (Cửa vào - Zone 1)
-    Cam 2: Khu vực giữa (Hành lang - Zone 2)
-    Cam 3: Khu vực bên phải (Phòng làm việc - Zone 3)
-    """
+\
+\
+\
+\
+\
+
     def __init__(self, cap):
         self.cap = cap
 
@@ -365,9 +365,9 @@ class VirtualMultiCamSimulator:
 
 
 def draw_floorplan(width, height, active_positions, topology):
-    """
-    Vẽ sơ đồ mặt bằng khu vực 2D (Floor Plan) hiển thị vị trí và đường đi của các đối tượng.
-    """
+\
+\
+
     plan = np.ones((height, width, 3), dtype=np.uint8) * 245
 
     zones = {

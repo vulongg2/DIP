@@ -1,8 +1,8 @@
-"""
-Mô phỏng trực quan: CÁCH MÁY TÍNH HỌC VÀ CẬP NHẬT TRỰC TIẾP MA TRẬN TRỌNG SỐ W (3x3).
-Hiển thị trực tiếp phép trừ ma trận: W_mới = W_cũ - LearningRate * MaTranDaoHam
-Khởi chạy: python simulate_matrix_training.py
-"""
+\
+\
+\
+\
+
 
 import sys
 import time
