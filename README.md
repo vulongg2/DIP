@@ -12,7 +12,7 @@ MTMCT-Vision kết hợp mạng phát hiện đối tượng **YOLOv8n**, bộ t
 - **Phát hiện & Bám vết cục bộ độc lập:** Mỗi camera chạy một thực thể `YOLOv8n` + `BoT-SORT` riêng biệt (`half=False`, tắt Optical Flow GMC cho camera cố định), kết hợp Edge Sliver Guard và `track_hits >= 3`.
 - **Hybrid ReID (1.264D) chống ID Switching ngoài tập Train:** Kết hợp có trọng số `0.45 * CustomReIDNet (512D)` + `0.45 * ONNX ReID (512D)` + `0.35 * DIP Spatial 3-Strip Root-HSV (240D)` chuẩn hóa L2 tại ngưỡng mặc định `0.45`.
 - **Giải quyết Tied Person & Bảo vệ Gallery:** Ghép cặp tối ưu toàn cục 1–1 trong cùng khung hình bằng thuật toán **Hungarian (`match_batch`)**, loại trừ không gian (`Spatial Mutual Exclusion`), ràng buộc đường đi **NetworkX Topology**, tự hiệu chỉnh ở frame 5 và 10, và đóng băng cập nhật EMA (`_is_box_occluded`) khi hai hộp chồng lấn (`IoU > 0.15` hoặc `overlap > 0.25`).
-- **Web Dashboard & Bản đồ 2D:** Giao diện Streamlit 3 tab (*Live Stream*, *2D Floor Plan*, *Benchmark định lượng*).
+- **Hiển thị trực quan & Bản đồ 2D:** Giao diện theo dõi trực tiếp đa camera kèm bản đồ mặt bằng 2D Floor Plan và quỹ đạo di chuyển theo thời gian thực (`scripts/run_multi_cam.py`).
 
 ---
 
@@ -40,7 +40,7 @@ pip install -r requirements.txt
 
 ## Hướng dẫn chạy & Kiểm thử
 
-Có thể chạy trực tiếp bằng các tệp `.bat` ở thư mục gốc (`Run Live Cam.bat`, `Run Multi Cam Demo.bat`, `Run Web Dashboard.bat`, `Train Custom ReID.bat`) hoặc qua dòng lệnh:
+Có thể chạy trực tiếp bằng các tệp `.bat` ở thư mục gốc (`Run Live Cam.bat`, `Run Multi Cam Demo.bat`, `Train Custom ReID.bat`) hoặc qua dòng lệnh:
 
 ### 1. Kiểm thử đơn vị (Unit Tests)
 ```powershell
@@ -69,12 +69,7 @@ python scripts/run_multi_cam.py --sources 0 rtsp://192.168.0.101 rtsp://192.168.
 ```
 - Phím tắt: `1` / `2` / `3` (xoay góc Cam 90°), `v` (bật/tắt ghi hình MP4 vào `outputs/recordings/`), `r` (reset Gallery), `q` (thoát).
 
-### 5. Khởi chạy Web Dashboard
-```powershell
-streamlit run scripts/run_dashboard.py
-```
-
-### 6. Huấn luyện lại CustomReIDNet
+### 5. Huấn luyện lại CustomReIDNet
 ```powershell
 python scripts/train_reid.py
 ```
@@ -129,15 +124,13 @@ BTL_DIP_GitHub/
 ├── requirements-runtime.txt    # Danh sách thư viện runtime rút gọn cho script Windows
 ├── Run Live Cam.bat            # Chạy giám sát 1 camera
 ├── Run Multi Cam Demo.bat      # Chạy giám sát 3 camera + bản đồ 2D
-├── Run Web Dashboard.bat       # Mở Streamlit Dashboard
 ├── Train Custom ReID.bat       # Huấn luyện lại CustomReIDNet
 ├── configs/                    # tracker.yaml (BoT-SORT) & topology_indoor.json
 ├── models/                     # Trọng số yolov8n.pt, yolov8s.pt, yolo26n-reid.onnx, custom_reid_net.pth
 ├── src/                        # Mã nguồn chính (detection, tracking, reid, topology, association, visualization)
-├── scripts/                    # run_live_cam.py, run_multi_cam.py, run_dashboard.py, evaluate_benchmark.py, train_reid.py
+├── scripts/                    # run_live_cam.py, run_multi_cam.py, evaluate_benchmark.py, train_reid.py
 ├── tests/                      # Unit tests (test_pipeline.py, test_reid.py, test_topology.py)
-├── tools/                      # Script mô phỏng trực quan phục vụ trình bày
-└── docs/                       # Báo cáo kỹ thuật & sơ đồ minh họa
+└── tools/                      # Script mô phỏng trực quan phục vụ trình bày
 ```
 
 ---
