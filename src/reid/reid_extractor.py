@@ -47,121 +47,156 @@ class ReIDExtractor:
     def __init__(self, backend="onnx", model_path="yolo26n-reid.onnx", device=None):
         """
         Khởi tạo bộ trích xuất đặc trưng ReID.
-        - backend: 'custom' (dùng mạng tự huấn luyện custom_reid_net.pth) hoặc 'onnx' (dùng yolo26n-reid.onnx).
+        - backend:
+            + 'custom': Mạng PyTorch CustomReIDNet (MobileNetV3 + BNNeck + Triplet Loss).
+            + 'onnx'  : Mô hình ONNX Runtime tổng quát (yolo26n-reid.onnx).
+            + 'hybrid': Kết hợp Deep (Custom + ONNX) & DIP Spatial Root-HSV Strips
+                        chống quá khớp trên dữ liệu ngoài tập train (Unseen Generalization).
         """
         self.backend = backend
         self.device = device or ("cuda" if torch.cuda.is_available() else "cpu")
+        self._clahe = cv2.createCLAHE(clipLimit=2.0, tileGridSize=(8, 8))
+        self._clahe_strip = cv2.createCLAHE(clipLimit=2.0, tileGridSize=(4, 4))
+        self.model = None
+        self.ort_session = None
 
-        if self.backend == "custom":
-            print(f"[*] Khoi tao Customized ReID Model (Metric Learning + BNNeck) tren {self.device}...")
-            self.model = CustomReIDNet(embedding_dim=512, pretrained=True).to(self.device)
-            
-            resolved_ckpt = resolve_model_path(model_path if model_path.endswith('.pth') else "custom_reid_net.pth")
-            if os.path.exists(resolved_ckpt) and os.path.getsize(resolved_ckpt) >= 10240:
-                try:
-                    state_dict = torch.load(resolved_ckpt, map_location=self.device)
-                    self.model.load_state_dict(state_dict, strict=False)
-                    print(f"[*] Nap thanh cong trong so customized weights tu {resolved_ckpt}!")
-                except Exception as e:
-                    print(f"[!] Chu y: Dung weights ImageNet mac dinh do khong nap duoc {resolved_ckpt}: {e}")
-            else:
-                print(f"[*] Khoi tao CustomReIDNet voi trong so ImageNet Pretrained (san sang hoat dong).")
+        if self.backend in ("custom", "hybrid"):
+            self._init_custom(model_path if model_path.endswith(".pth") else "custom_reid_net.pth")
+        if self.backend in ("onnx", "hybrid"):
+            try:
+                self._init_onnx(model_path if model_path.endswith(".onnx") else "yolo26n-reid.onnx")
+            except FileNotFoundError:
+                if self.backend == "onnx":
+                    raise
+                print("[!] Khong tim thay ONNX, hybrid chi dung CustomReIDNet + DIP Spatial Root-HSV.")
 
-            self.model.eval()  # Chuyển mạng sang chế độ suy luận (cố định BatchNorm & tắt Dropout)
-
-            # Chuỗi tiền xử lý ảnh số chuẩn Person ReID (Chương 2 & Chương 3 giáo trình DIP):
-            # 1. Resize (256, 128): Nội suy song tuyến tính đưa về tỷ lệ dáng người đứng 2:1.
-            # 2. ToTensor(): Chuyển ma trận [0, 255] sang số thực [0.0, 1.0] và đảo trục thành [3, 256, 128].
-            # 3. Normalize(mean, std): Chuẩn hóa Z-Score khử độ lệch sáng và cân bằng độ tương phản giữa các phòng.
-            self.transform = T.Compose([
-                T.ToPILImage(),
-                T.Resize((256, 128)),
-                T.ToTensor(),
-                T.Normalize(mean=[0.485, 0.456, 0.406], std=[0.229, 0.224, 0.225])
-            ])
+        if self.backend == "hybrid":
+            self.feature_dim = (512 if self.model is not None else 0) + (512 if self.ort_session is not None else 0) + 240
         else:
-            resolved_onnx = resolve_model_path(model_path if model_path.endswith('.onnx') else "yolo26n-reid.onnx")
-            if not os.path.exists(resolved_onnx) or os.path.getsize(resolved_onnx) < 10240:
-                raise FileNotFoundError(f"Khong tim thay model ReID ONNX hop le: {resolved_onnx}")
-            
-            # Khởi tạo phiên chạy ONNX Runtime
-            available_providers = ort.get_available_providers()
-            providers = [p for p in ['CUDAExecutionProvider', 'CPUExecutionProvider'] if p in available_providers]
-            if not providers:
-                providers = ['CPUExecutionProvider']
-            self.ort_session = ort.InferenceSession(resolved_onnx, providers=providers)
-            
-            self.input_name = self.ort_session.get_inputs()[0].name
-            self.output_name = self.ort_session.get_outputs()[0].name
-            print(f"[*] Nap thanh cong ReID ONNX Model tu {resolved_onnx} (Provider: {self.ort_session.get_providers()[0]})")
+            self.feature_dim = 512
+
+    def _init_custom(self, pth_name):
+        print(f"[*] Khoi tao Customized ReID Model (Metric Learning + BNNeck) tren {self.device}...")
+        self.model = CustomReIDNet(embedding_dim=512, pretrained=True).to(self.device)
+        resolved_ckpt = resolve_model_path(pth_name)
+        if os.path.exists(resolved_ckpt) and os.path.getsize(resolved_ckpt) >= 10240:
+            try:
+                state_dict = torch.load(resolved_ckpt, map_location=self.device)
+                self.model.load_state_dict(state_dict, strict=False)
+                print(f"[*] Nap thanh cong trong so customized weights tu {resolved_ckpt}!")
+            except Exception as e:
+                print(f"[!] Chu y: Dung weights ImageNet mac dinh do khong nap duoc {resolved_ckpt}: {e}")
+        else:
+            print("[*] Khoi tao CustomReIDNet voi trong so ImageNet Pretrained (san sang hoat dong).")
+
+        self.model.eval()
+        self.transform = T.Compose([
+            T.ToPILImage(),
+            T.Resize((256, 128)),
+            T.ToTensor(),
+            T.Normalize(mean=[0.485, 0.456, 0.406], std=[0.229, 0.224, 0.225])
+        ])
+
+    def _init_onnx(self, onnx_name):
+        resolved_onnx = resolve_model_path(onnx_name)
+        if not os.path.exists(resolved_onnx) or os.path.getsize(resolved_onnx) < 10240:
+            raise FileNotFoundError(f"Khong tim thay model ReID ONNX hop le: {resolved_onnx}")
+        available_providers = ort.get_available_providers()
+        providers = [p for p in ['CUDAExecutionProvider', 'CPUExecutionProvider'] if p in available_providers]
+        if not providers:
+            providers = ['CPUExecutionProvider']
+        self.ort_session = ort.InferenceSession(resolved_onnx, providers=providers)
+        self.input_name = self.ort_session.get_inputs()[0].name
+        self.output_name = self.ort_session.get_outputs()[0].name
+        print(f"[*] Nap thanh cong ReID ONNX Model tu {resolved_onnx} (Provider: {self.ort_session.get_providers()[0]})")
+
+    @staticmethod
+    def _l2_normalize(vec):
+        norm = np.linalg.norm(vec)
+        return (vec / norm) if norm > 1e-8 else vec
+
+    def _extract_custom(self, crop_bgr):
+        try:
+            rgb = cv2.cvtColor(crop_bgr, cv2.COLOR_BGR2RGB)
+            tensor = self.transform(rgb).unsqueeze(0).to(self.device)
+            with torch.no_grad():
+                feat_np = self.model(tensor).cpu().squeeze(0).numpy()
+            return self._l2_normalize(feat_np)
+        except Exception as e:
+            print(f"[!] Loi trich xuat feature (Custom): {e}")
+            return None
+
+    def _extract_onnx(self, crop_bgr):
+        try:
+            resized = cv2.resize(crop_bgr, (128, 256))
+            rgb = cv2.cvtColor(resized, cv2.COLOR_BGR2RGB).astype(np.float32) / 255.0
+            mean = np.array([0.485, 0.456, 0.406], dtype=np.float32)
+            std = np.array([0.229, 0.224, 0.225], dtype=np.float32)
+            norm = (rgb - mean) / std
+            blob = np.transpose(norm, (2, 0, 1))[np.newaxis, ...].astype(np.float32)
+            out = self.ort_session.run([self.output_name], {self.input_name: blob})[0][0]
+            return self._l2_normalize(out)
+        except Exception as e:
+            print(f"[!] Loi trich xuat feature (ONNX): {e}")
+            return None
+
+    def _extract_dip_color_strips(self, crop_bgr):
+        """
+        Đặc trưng Xử lý ảnh số thuần (Spatial Root-HSV Strips):
+        - Lấy vùng lõi 50% chính giữa theo bề ngang để loại bỏ nền tường/cửa phía sau.
+        - Chia 3 dải cơ thể (ngực trên, bụng/hông, quần/chân) tính lược đồ màu H-S và độ sáng V
+          kèm chuẩn hóa Hellinger (căn bậc hai) giúp tăng khả năng phân biệt người ngoài dataset.
+        """
+        img = cv2.resize(crop_bgr, (64, 128))
+        lab = cv2.cvtColor(img, cv2.COLOR_BGR2LAB)
+        l, a, b = cv2.split(lab)
+        l = self._clahe_strip.apply(l)
+        enh = cv2.cvtColor(cv2.merge((l, a, b)), cv2.COLOR_LAB2BGR)
+        hsv = cv2.cvtColor(enh, cv2.COLOR_BGR2HSV)
+        strips = [hsv[22:50, 16:48], hsv[50:80, 16:48], hsv[80:114, 16:48]]
+        hists = []
+        for st in strips:
+            hs = cv2.calcHist([st], [0, 1], None, [12, 6], [0, 180, 0, 256]).flatten()
+            v = cv2.calcHist([st], [2], None, [8], [0, 256]).flatten()
+            h = np.concatenate([hs / (hs.sum() + 1e-8), 0.5 * v / (v.sum() + 1e-8)])
+            hists.append(np.sqrt(np.maximum(h, 0.0)))
+        return self._l2_normalize(np.concatenate(hists).astype(np.float32))
 
     def extract_crop_feature(self, crop_bgr):
         """
-        Biến một bức ảnh cắt người (crop_bgr) thành Vector đặc trưng 512 chiều chuẩn hóa L2.
-        - Áp dụng tiền xử lý DIP: Cân bằng lược đồ mức xám cục bộ thích nghi (CLAHE) trên kênh L
-          để triệt tiêu độ lệch sáng khi người đi từ phòng sáng sang hành lang tối / đèn cảm biến.
-        - Input : crop_bgr (np.ndarray, hệ màu BGR, kích thước [h, w, 3] bất kỳ).
-        - Output: feat_np  (np.ndarray, shape=(512,), dtype=float32, độ dài ||f||_2 = 1.0).
+        Biến một bức ảnh cắt người (crop_bgr) thành Vector đặc trưng chuẩn hóa L2.
+        - Áp dụng tiền xử lý DIP: CLAHE trên kênh L (LAB) khử lệch sáng liên phòng.
         """
         if crop_bgr is None or crop_bgr.size == 0:
             return None
 
-        # Tiền xử lý DIP (Chương 3): CLAHE chuẩn hóa độ tương phản và ánh sáng
         try:
             lab = cv2.cvtColor(crop_bgr, cv2.COLOR_BGR2LAB)
             l, a, b = cv2.split(lab)
-            clahe = cv2.createCLAHE(clipLimit=2.0, tileGridSize=(8, 8))
-            cl = clahe.apply(l)
+            cl = self._clahe.apply(l)
             crop_bgr = cv2.cvtColor(cv2.merge((cl, a, b)), cv2.COLOR_LAB2BGR)
         except Exception:
             pass
 
         if self.backend == "custom":
-            try:
-                # 1. Chuyển hệ màu từ BGR (OpenCV) sang RGB (PyTorch)
-                rgb = cv2.cvtColor(crop_bgr, cv2.COLOR_BGR2RGB)
-                
-                # 2. Tiền xử lý Resize + Chuẩn hóa Z-Score và thêm chiều Batch ở đầu -> [1, 3, 256, 128]
-                tensor = self.transform(rgb).unsqueeze(0).to(self.device)
-                
-                # 3. Đưa qua mạng CustomReIDNet (tắt tính đạo hàm torch.no_grad để chạy nhanh và tiết kiệm VRAM)
-                with torch.no_grad():
-                    feat = self.model(tensor)
-                    feat_np = feat.cpu().squeeze(0).numpy()
-                    
-                    # 4. Đảm bảo chuẩn hóa L2 đưa vector về mặt cầu đơn vị (||f||_2 = 1.0)
-                    norm = np.linalg.norm(feat_np)
-                    if norm > 1e-8:
-                        feat_np = feat_np / norm
-                    return feat_np
-            except Exception as e:
-                print(f"[!] Loi trich xuat feature (Custom): {e}")
-                return None
+            return self._extract_custom(crop_bgr)
+        elif self.backend == "onnx":
+            return self._extract_onnx(crop_bgr)
         else:
-            try:
-                # 1. Nội suy song tuyến tính (Bilinear Interpolation) về chuẩn (Rộng 128, Cao 256)
-                resized = cv2.resize(crop_bgr, (128, 256))
-                
-                # 2. Chuyển BGR sang RGB và chia 255 đưa về miền [0.0, 1.0]
-                rgb = cv2.cvtColor(resized, cv2.COLOR_BGR2RGB).astype(np.float32) / 255.0
-                
-                # 3. Chuẩn hóa Z-Score: (I - mean) / std
-                mean = np.array([0.485, 0.456, 0.406], dtype=np.float32)
-                std = np.array([0.229, 0.224, 0.225], dtype=np.float32)
-                norm = (rgb - mean) / std
-                
-                # 4. Đảo trục từ [H, W, C] sang [1, C, H, W] tức [1, 3, 256, 128]
-                blob = np.transpose(norm, (2, 0, 1))[np.newaxis, ...].astype(np.float32)
-                
-                # 5. Chạy suy luận đồ thị ONNX và chuẩn hóa L2
-                out = self.ort_session.run([self.output_name], {self.input_name: blob})[0][0]
-                norm_val = np.linalg.norm(out)
-                if norm_val > 1e-8:
-                    out = out / norm_val
-                return out
-            except Exception as e:
-                print(f"[!] Loi trich xuat feature (ONNX): {e}")
+
+            parts = []
+            f_c = self._extract_custom(crop_bgr) if self.model is not None else None
+            f_o = self._extract_onnx(crop_bgr) if self.ort_session is not None else None
+            f_d = self._extract_dip_color_strips(crop_bgr)
+            if f_c is not None:
+                parts.append(0.45 * f_c)
+            if f_o is not None:
+                parts.append(0.45 * f_o)
+            if f_d is not None:
+                parts.append(0.35 * f_d)
+            if not parts:
                 return None
+            return self._l2_normalize(np.concatenate(parts).astype(np.float32))
 
     @staticmethod
     def cosine_similarity(f1, f2):

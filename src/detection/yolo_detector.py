@@ -27,7 +27,7 @@ def resolve_yolo_weights(weights_name="yolov8s.pt"):
         abs_p = os.path.abspath(p)
         if os.path.exists(abs_p):
             try:
-                # Kiểm tra nếu file nhỏ hơn 10KB -> Chắc chắn là file text con trỏ Git LFS (130 bytes)
+
                 if os.path.getsize(abs_p) < 10240:
                     print(f"[!] Phat hien file Git LFS pointer (<10KB) tai: {abs_p}")
                     print(f"[*] Dang xoa file pointer loi va tu dong tai {os.path.basename(weights_name)} tu Ultralytics...")
@@ -36,7 +36,7 @@ def resolve_yolo_weights(weights_name="yolov8s.pt"):
             except OSError:
                 pass
             return abs_p
-    # Trả về tên file gốc (vd: 'yolov8s.pt') để Ultralytics tự tải từ internet nếu chưa có trên máy
+
     return os.path.basename(weights_name)
 
 
@@ -72,11 +72,11 @@ class YOLODetector:
         """
         results = self.model.track(
             source=frame,
-            persist=True,       # BẮT BUỘC = True để giữ bộ nhớ Kalman Filter từ frame trước sang frame sau
-            classes=[0],        # Chỉ lọc class 0 ('person' trong bộ dữ liệu COCO 80 lớp)
-            conf=self.conf,     # Lọc bỏ các phát hiện có độ tự tin thấp hơn ngưỡng
-            tracker=tracker_cfg,# File cấu hình siêu tham số của BoT-SORT / ByteTrack
-            verbose=False,      # Tắt in log thừa ra màn hình console để tăng tốc
+            persist=True,
+            classes=[0],
+            conf=self.conf,
+            tracker=tracker_cfg,
+            verbose=False,
             device=self.device
         )
         return results[0] if results else None

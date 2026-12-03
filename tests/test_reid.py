@@ -18,8 +18,8 @@ class TestReID(unittest.TestCase):
         with torch.no_grad():
             output = model(dummy_input)
         self.assertEqual(output.shape, (2, 512))
-        
-        # Kiểm tra L2 normalized (norm xấp xỉ 1.0)
+
+
         norm = torch.norm(output, p=2, dim=1)
         self.assertTrue(torch.allclose(norm, torch.ones_like(norm), atol=1e-5))
 

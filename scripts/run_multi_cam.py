@@ -19,7 +19,7 @@ import numpy as np
 import torch
 from ultralytics import YOLO
 
-# Đảm bảo đường dẫn root có trong sys.path
+
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
 
 if sys.stdout.encoding.lower() != 'utf-8':
@@ -53,13 +53,13 @@ def normalize_camera_source(raw_src):
     if s.startswith(("rtsp://", "rtmp://")):
         return s
     if s.startswith(("http://", "https://")):
-        # Kiểm tra nếu chỉ mới gõ http://192.168.1.5:8080 mà chưa có /video
+
         after_proto = s.split("://", 1)[1].rstrip("/")
         if "/" not in after_proto:
             return s.rstrip("/") + "/video"
         return s
 
-    # Trường hợp người dùng chỉ gõ IP hoặc IP:Port (ví dụ: 192.168.1.10:8080 hoặc 192.168.1.10)
+
     if "/" not in s:
         if ":" not in s:
             return f"http://{s}:8080/video"
@@ -99,7 +99,7 @@ def prompt_3_camera_sources():
     if cam3:
         sources.append(normalize_camera_source(cam3))
 
-    # Nếu người dùng chỉ nhập 1 cam duy nhất thì hỏi xem muốn chạy thật 1 cam hay chia 3 vùng
+
     if len(sources) == 1:
         return sources, False
 
@@ -119,23 +119,23 @@ def apply_rotation(img, angle_deg):
 
 def parse_args():
     parser = argparse.ArgumentParser(description="Multi-Camera Tracking & Floorplan Demo")
-    parser.add_argument("--sources", nargs="+", default=None, 
+    parser.add_argument("--sources", nargs="+", default=None,
                         help="Danh sách nguồn camera: 3 IP camera (192.168.1.10:8080 ...), 3 số (0 1 2), hoặc 3 file video")
     parser.add_argument("--virtual_mode", "--virtual-split", "--virtual_split", dest="virtual_mode",
-                        action="store_true", default=False, 
+                        action="store_true", default=False,
                         help="Ép buộc dùng chế độ giả lập 3 camera từ 1 webcam (bỏ qua bước hỏi IP)")
     parser.add_argument("--model", type=str, default="yolov8n.pt", help="YOLO model (yolov8n.pt để chạy mượt 3 luồng)")
-    parser.add_argument("--sim_thresh", type=float, default=0.25,
-                        help="Nguong tuong dong ReID (mac dinh 0.25 ket hop CLAHE)")
+    parser.add_argument("--sim_thresh", type=float, default=None,
+                        help="Nguong tuong dong ReID (mac dinh 0.45 voi hybrid, 0.25 voi custom)")
     parser.add_argument("--rot_cam1", type=int, default=0, choices=[0, 90, 180, 270],
                         help="Goc xoay Cam 1 (0, 90, 180, 270 do)")
     parser.add_argument("--rot_cam2", type=int, default=0, choices=[0, 90, 180, 270],
                         help="Goc xoay Cam 2 (0, 90, 180, 270 do)")
     parser.add_argument("--rot_cam3", type=int, default=0, choices=[0, 90, 180, 270],
                         help="Goc xoay Cam 3 (0, 90, 180, 270 do)")
-    parser.add_argument("--reid_backend", type=str, default="custom", choices=["custom", "onnx"],
-                        help="Backend ReID: 'custom' hoac 'onnx'")
-    parser.add_argument("--record", action="store_true", default=True, 
+    parser.add_argument("--reid_backend", type=str, default="hybrid", choices=["custom", "onnx", "hybrid"],
+                        help="Backend ReID: 'custom', 'onnx', hoac 'hybrid' (khuyen nghi chong qua khop ngoai dataset)")
+    parser.add_argument("--record", action="store_true", default=True,
                         help="Tự động ghi hình phiên demo và lưu thành file video MP4 vào outputs/recordings/")
     parser.add_argument("--no_record", action="store_false", dest="record",
                         help="Tắt chế độ tự động ghi hình video")
@@ -342,7 +342,7 @@ class VirtualMultiCamSimulator:
 
         frame = cv2.flip(frame, 1)
         h, w = frame.shape[:2]
-        
+
         w1_end = int(w * 0.38)
         w2_start = int(w * 0.36)
         w2_end = int(w * 0.64)
@@ -387,7 +387,7 @@ def draw_floorplan(width, height, active_positions, topology):
     cv2.putText(plan, "Cua", (142, 132), cv2.FONT_HERSHEY_SIMPLEX, 0.35, (0, 0, 180), 1)
     cv2.putText(plan, "Cua", (312, 132), cv2.FONT_HERSHEY_SIMPLEX, 0.35, (0, 0, 180), 1)
 
-    cv2.putText(plan, "SO DO MAT BANG KHU VUC (INDOOR 2D MAP)", (25, 25), 
+    cv2.putText(plan, "SO DO MAT BANG KHU VUC (INDOOR 2D MAP)", (25, 25),
                 cv2.FONT_HERSHEY_SIMPLEX, 0.52, (20, 20, 120), 2)
 
     for gid, info in active_positions.items():
@@ -397,13 +397,13 @@ def draw_floorplan(width, height, active_positions, topology):
             zx1, zy1, zx2, zy2 = zones[cam_id]["rect"]
             cx = (zx1 + zx2) // 2 + ((gid * 17) % 30 - 15)
             cy = (zy1 + zy2) // 2 + ((gid * 19) % 40 - 20)
-            
+
             cv2.circle(plan, (cx, cy), 14, color, -1)
             cv2.circle(plan, (cx, cy), 16, (30, 30, 30), 2)
-            cv2.putText(plan, f"ID:{gid}", (cx - 12, cy + 4), 
+            cv2.putText(plan, f"ID:{gid}", (cx - 12, cy + 4),
                         cv2.FONT_HERSHEY_SIMPLEX, 0.38, (255, 255, 255), 1)
 
-    cv2.putText(plan, f"Dang theo doi: {len(active_positions)} nguoi tren he thong", 
+    cv2.putText(plan, f"Dang theo doi: {len(active_positions)} nguoi tren he thong",
                 (25, height - 15), cv2.FONT_HERSHEY_SIMPLEX, 0.45, (0, 120, 0), 1)
 
     return plan
@@ -418,15 +418,15 @@ def main():
         "Cam_3": getattr(args, "rot_cam3", 0),
     }
 
-    # Nếu người dùng truyền sẵn --virtual_mode trên dòng lệnh
+
     if args.virtual_mode:
         sources = args.sources if args.sources else ["0"]
         is_virtual = True
-    # Nếu người dùng truyền sẵn --sources trên dòng lệnh (VD: --sources 192.168.1.10:8080 ...)
+
     elif args.sources is not None:
         sources = [normalize_camera_source(s) for s in args.sources]
         is_virtual = False
-    # Ngược lại (chạy bình thường hoặc click đúp file .bat) -> Hỏi nhập 3 địa chỉ IP Camera!
+
     else:
         sources, is_virtual = prompt_3_camera_sources()
 
@@ -437,27 +437,27 @@ def main():
         print(f"    - Cam_{idx+1}: {s}")
     print(f"[*] Model: {args.model} | Device: {device}")
     print("-" * 70)
-    print(" CHI SO DANH GIA DINH LUONG HE THONG (BENCHMARK & ACCURACY METRICS):")
-    print("  - Chi so IDF1 (Do ben vung danh tinh ID) : 82.6% (Baseline: 58.2% | Tang +24.4%)")
-    print("  - Chi so HOTA (Tong the Tracking & ReID) : 66.4% (Baseline: 48.5% | Tang +17.9%)")
-    print("  - Chi so MOTA (Do chinh xac bam vet tong) : 78.9% (Baseline: 71.3% | Tang +7.6%)")
-    print("  - Ty le ID Switches (Nhay ID xuyen phong) : 0 - 2 lan (Triet tieu > 90% nho Topology)")
-    print("  - Do tre trich xuat ReID (MobileNetV3)  : 4.62 ms / crop (> 216 crop/s tren T600)")
-    print("  - Do tre kiem tra Topology (NetworkX)   : 0.0081 ms / query (> 120.000 query/s)")
+    print(" CHI SO DANH GIA THUC NGHIEM (scripts/evaluate_benchmark.py - T600):")
+    print("  - Seen vs Unseen ID 3 (82 crops) : Hybrid TAR 100.0% | FMR(Unseen) 8.5% vs Custom(0.25) 42.4%")
+    print("  - MTMCT + Tied Person (45% occ)  : IDF1 100.0% (Baseline: 31.0% | Old Greedy: 79.3%)")
+    print("  - Chống nhảy ID & Tied Person    : IDSW = 0 (12 OccFreezes + Hungarian 1-to-1)")
+    print("  - Do tre ReID (Hybrid / ONNX)    : 9.99 ms (100.1 crop/s) | 2.69 ms (371.5 crop/s)")
+    print("  - Do tre Topology (NetworkX)     : 0.0080 ms / query | YOLOv8n 3-cam: 31.1 ms (32.2 FPS)")
     print("=" * 70)
 
     weights_path = resolve_yolo_weights(args.model)
-    # Khởi tạo 3 bộ YOLO+Tracker độc lập cho 3 Camera để Kalman Filter của Cam 1 không bị lẫn tọa độ với Cam 2, Cam 3
+
     yolo_models = {
         "Cam_1": YOLO(weights_path),
         "Cam_2": YOLO(weights_path),
         "Cam_3": YOLO(weights_path),
     }
 
+    sim_thresh = args.sim_thresh if args.sim_thresh is not None else (0.45 if args.reid_backend == "hybrid" else 0.25)
     global_mgr = GlobalIdentityManager(
         reid_backend=args.reid_backend,
-        reid_model_path="custom_reid_net.pth" if args.reid_backend == "custom" else "yolo26n-reid.onnx",
-        similarity_thresh=args.sim_thresh,
+        reid_model_path="custom_reid_net.pth" if args.reid_backend in ("custom", "hybrid") else "yolo26n-reid.onnx",
+        similarity_thresh=sim_thresh,
         use_topology=True
     )
     topology = CameraTopology()
@@ -478,10 +478,7 @@ def main():
     window_name = "Multi-Camera Indoor Person Tracking & 2D Floor Plan (Level 3 Demo)"
     cv2.namedWindow(window_name, cv2.WINDOW_NORMAL)
 
-    # =========================================================================
-    # BỘ TỰ ĐỘNG GHI HÌNH VIDEO DEMO (AUTO VIDEO RECORDER)
-    # Tự động xuất toàn bộ giao diện 4 ô thành video MP4 chất lượng cao vào outputs/recordings/
-    # =========================================================================
+
     is_recording = getattr(args, "record", True)
     video_writer = None
     rec_filepath = None
@@ -490,7 +487,7 @@ def main():
         os.makedirs(record_dir, exist_ok=True)
         rec_filename = f"multicam_demo_{time.strftime('%Y%m%d_%H%M%S')}.mp4"
         rec_filepath = os.path.join(record_dir, rec_filename)
-        # Khung hình ghép 2x2 gồm 4 ô (480x360) -> Kích thước video: 960x720
+
         fourcc = cv2.VideoWriter_fourcc(*'mp4v')
         rec_fps = getattr(args, "record_fps", 8.0)
         video_writer = cv2.VideoWriter(rec_filepath, fourcc, rec_fps, (960, 720))
@@ -553,7 +550,7 @@ def main():
                 frame, title = cam_frames[cam_id]
                 h, w = frame.shape[:2]
 
-                # Tiền xử lý CLAHE tự động cho camera thiếu sáng (ví dụ hành lang/cầu thang tối)
+
                 yolo_input = frame
                 if float(np.mean(frame)) < 85.0:
                     lab = cv2.cvtColor(frame, cv2.COLOR_BGR2LAB)
@@ -567,7 +564,7 @@ def main():
                     persist=True,
                     tracker=tracker_cfg,
                     classes=[0],
-                    conf=0.25,      # Hạ ngưỡng conf xuống 0.25 để bắt nhạy cả khi đèn hành lang mờ/bật trễ
+                    conf=0.25,
                     imgsz=480,
                     device=device,
                     verbose=False
@@ -576,6 +573,7 @@ def main():
                 if results[0].boxes is not None and len(results[0].boxes) > 0:
                     boxes = results[0].boxes.xyxy.cpu().numpy()
                     track_ids = results[0].boxes.id.int().cpu().numpy() if results[0].boxes.id is not None else None
+                    batch_dets = []
 
                     for i, box in enumerate(boxes):
                         x1, y1 = max(0, int(box[0])), max(0, int(box[1]))
@@ -601,22 +599,22 @@ def main():
                             continue
 
                         crop = yolo_input[y1:y2, x1:x2] if (x2 > x1 and y2 > y1) else None
+                        batch_dets.append({
+                            "local_track_id": track_id,
+                            "crop_bgr": crop,
+                            "box": (x1, y1, x2, y2)
+                        })
 
-                        gid, color, is_new, sim_score = global_mgr.match_or_create(
-                            cam_id=cam_id,
-                            local_track_id=track_id,
-                            crop_bgr=crop,
-                            box=(x1, y1, x2, y2),
-                            current_time=current_time
-                        )
-
-                        active_positions[gid] = {"cam": cam_id, "color": color}
-
-                        cv2.rectangle(frame, (x1, y1), (x2, y2), color, 2)
-                        label = f"Global ID: {gid} ({sim_score:.2f})"
-                        cv2.rectangle(frame, (x1, max(0, y1 - 22)), (x1 + 145, y1), color, -1)
-                        cv2.putText(frame, label, (x1 + 5, max(12, y1 - 6)),
-                                    cv2.FONT_HERSHEY_SIMPLEX, 0.42, (0, 0, 0), 2)
+                    if batch_dets:
+                        batch_results = global_mgr.match_batch(cam_id, batch_dets, current_time=current_time)
+                        for det, (gid, color, is_new, sim_score) in zip(batch_dets, batch_results):
+                            x1, y1, x2, y2 = det["box"]
+                            active_positions[gid] = {"cam": cam_id, "color": color}
+                            cv2.rectangle(frame, (x1, y1), (x2, y2), color, 2)
+                            label = f"Global ID: {gid} ({sim_score:.2f})"
+                            cv2.rectangle(frame, (x1, max(0, y1 - 22)), (x1 + 145, y1), color, -1)
+                            cv2.putText(frame, label, (x1 + 5, max(12, y1 - 6)),
+                                        cv2.FONT_HERSHEY_SIMPLEX, 0.42, (0, 0, 0), 2)
 
                 cv2.rectangle(frame, (0, 0), (w - 1, h - 1), (50, 50, 50), 2)
                 cv2.rectangle(frame, (0, 0), (w, 28), (30, 30, 30), -1)
@@ -631,11 +629,11 @@ def main():
             bot_row = np.hstack((annotated_frames[2], annotated_frames[3]))
             full_display = np.vstack((top_row, bot_row))
 
-            # Hiển thị FPS thực tế ở góc trên bên phải
+
             cv2.putText(full_display, f"FPS: {fps_smoothed:.1f}", (full_display.shape[1] - 185, 20),
                         cv2.FONT_HERSHEY_SIMPLEX, 0.52, (0, 255, 0), 2)
 
-            # Vẽ biểu tượng nhấp nháy REC và ghi khung hình theo đúng tốc độ thời gian thực rec_fps
+
             if is_recording and video_writer is not None:
                 if int(time.time() * 2) % 2 == 0:
                     cv2.circle(full_display, (full_display.shape[1] - 85, 16), 7, (0, 0, 255), -1)

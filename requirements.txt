@@ -2,6 +2,10 @@
 # MTMCT-Vision Dependencies
 # ==============================================================================
 
+# Deep Learning Framework
+torch>=2.0.0
+torchvision>=0.15.0
+
 # Core Computer Vision & Object Tracking
 ultralytics>=8.0.0
 opencv-python>=4.8.0

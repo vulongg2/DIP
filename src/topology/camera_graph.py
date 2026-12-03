@@ -44,13 +44,12 @@ class CameraTopology:
         Cam_1 (Khu vực cửa / Entrance) <---> Cam_2 (Hành lang / Hallway) <---> Cam_3 (Phòng làm việc / Office)
         Chú ý: Cam_1 và Cam_3 KHÔNG nối trực tiếp với nhau mà phải đi qua Cam_2.
         """
-        # 1. Thêm các đỉnh (Nodes) đại diện cho từng vùng camera
+
         self.graph.add_node("Cam_1", name="Entrance (Cua vao)", zone_id=1, coords=(100, 200))
         self.graph.add_node("Cam_2", name="Hallway (Hanh lang)", zone_id=2, coords=(300, 200))
         self.graph.add_node("Cam_3", name="Office (Van phong)", zone_id=3, coords=(500, 200))
 
-        # 2. Thêm các cạnh (Edges) kèm ràng buộc thời gian di chuyển [min_sec, max_sec] (giây)
-        # Đi từ Cửa vào (Cam_1) sang Hành lang (Cam_2) mất tối thiểu 0.5s và tối đa 60s
+
         self.graph.add_edge("Cam_1", "Cam_2", min_sec=0.5, max_sec=60.0, distance_m=10.0)
         self.graph.add_edge("Cam_2", "Cam_3", min_sec=0.5, max_sec=60.0, distance_m=12.0)
 
@@ -93,33 +92,33 @@ class CameraTopology:
             True  - Hợp lệ, cho phép so khớp ReID Cosine Similarity.
             False - Vi phạm vật lý (dịch chuyển tức thời hoặc quá hạn), chặn không cho gán cùng Global ID.
         """
-        # Trường hợp 1: Xuất hiện lại trên CÙNG 1 camera (ví dụ bị khuất sau cột nhà rồi bước ra)
+
         if prev_cam == new_cam:
             return time_delta_sec <= 120.0
 
-        # Nếu tên camera không nằm trong đồ thị thì mặc định cho phép (Fallback an toàn)
+
         if not self.graph.has_node(prev_cam) or not self.graph.has_node(new_cam):
             return True
 
-        # Trường hợp 2: Di chuyển KHÁC camera -> Tìm đường đi ngắn nhất bằng thuật toán Dijkstra/BFS của NetworkX
+
         try:
             path = nx.shortest_path(self.graph, source=prev_cam, target=new_cam)
             total_min_sec = 0.0
             total_max_sec = 0.0
-            # Cộng dồn ngưỡng thời gian tối thiểu và tối đa dọc theo hành trình các cạnh
+
             for i in range(len(path) - 1):
                 edge_data = self.graph[path[i]][path[i + 1]]
                 total_min_sec += edge_data.get("min_sec", 0.5)
                 total_max_sec += edge_data.get("max_sec", 60.0)
 
-            # Kiểm tra điều kiện biên [total_min_sec, total_max_sec]
+
             if time_delta_sec < total_min_sec:
-                return False  # Loại bỏ: Đi nhanh hơn giới hạn vật lý (Teleport giữa các phòng)
+                return False
             if time_delta_sec > total_max_sec:
-                return False  # Loại bỏ: Đã biến mất quá lâu
+                return False
             return True
         except (nx.NetworkXNoPath, nx.NodeNotFound):
-            # Không tồn tại đường đi nối giữa 2 khu vực này
+
             return False
 
     def get_zone_info(self, cam_id):

@@ -23,13 +23,13 @@ class TestTopology(unittest.TestCase):
         self.assertFalse(self.topo.is_adjacent("Cam_1", "Cam_3"))
 
     def test_transition_validity(self):
-        # Đi quá nhanh từ Cam 1 sang Cam 3 (khoảng cách cần ít nhất 1.0s)
+
         self.assertFalse(self.topo.is_transition_valid("Cam_1", "Cam_3", 0.1))
 
-        # Đi trong khoảng thời gian hợp lý (ví dụ 5.0s)
+
         self.assertTrue(self.topo.is_transition_valid("Cam_1", "Cam_3", 5.0))
 
-        # Biến mất quá lâu (> 120s)
+
         self.assertFalse(self.topo.is_transition_valid("Cam_1", "Cam_3", 150.0))
 
 

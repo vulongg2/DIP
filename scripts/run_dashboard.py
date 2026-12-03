@@ -17,7 +17,7 @@ import streamlit as st
 import torch
 from ultralytics import YOLO
 
-# Đảm bảo đường dẫn root repository có trong sys.path
+
 REPO_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 if REPO_ROOT not in sys.path:
     sys.path.insert(0, REPO_ROOT)
@@ -30,9 +30,6 @@ from src.visualization.floor_plan_renderer import FloorPlanRenderer
 from src.tracking import resolve_tracker_config
 
 
-# -----------------------------------------------------------------------------
-# 1. TIỆN ÍCH XỬ LÝ LUỒNG & CHUẨN HÓA NGUỒN CAMERA
-# -----------------------------------------------------------------------------
 def normalize_camera_source(raw_src):
     """
     Chuẩn hóa chuỗi địa chỉ IP / URL camera do người dùng nhập vào:
@@ -290,9 +287,6 @@ class VirtualMultiCamSimulator:
             self.cap.release()
 
 
-# -----------------------------------------------------------------------------
-# 2. CẤU HÌNH TRANG & GIAO DIỆN CHUẨN DESIGN SYSTEM
-# -----------------------------------------------------------------------------
 st.set_page_config(
     page_title="MTMCT Vision | AI Command Center",
     page_icon="🛡️",
@@ -300,7 +294,7 @@ st.set_page_config(
     initial_sidebar_state="expanded"
 )
 
-# Custom CSS theo chuẩn frontend-design & web-design-guidelines:
+
 st.markdown("""
 <style>
     @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600;700&display=swap');
@@ -416,9 +410,6 @@ st.markdown("""
 """, unsafe_allow_html=True)
 
 
-# -----------------------------------------------------------------------------
-# 3. KHỞI TẠO STATE & INSTANCES
-# -----------------------------------------------------------------------------
 if "manager" not in st.session_state:
     st.session_state.manager = GlobalIdentityManager(
         reid_backend="custom",
@@ -434,9 +425,6 @@ if "floor_renderer" not in st.session_state:
     st.session_state.floor_renderer = FloorPlanRenderer(width=480, height=360)
 
 
-# -----------------------------------------------------------------------------
-# 4. SIDEBAR: CẤU HÌNH NGUỒN CAMERA (NHẬP 0 = WEBCAM, ĐỂ TRỐNG = SKIP)
-# -----------------------------------------------------------------------------
 with st.sidebar:
     st.markdown('<div class="telemetry-badge">⚙️ Hệ thống điều khiển</div>', unsafe_allow_html=True)
     st.subheader("Cấu Hình Nguồn Camera")
@@ -532,13 +520,19 @@ with st.sidebar:
         ["yolov8n.pt (11.1ms - Realtime)", "yolov8s.pt (23.1ms - Cân bằng)", "yolov8m.pt (52.1ms)"],
         index=0
     )
-    reid_backend_choice = st.radio("Re-ID Backend", ["custom (CustomReIDNet 512D)", "onnx (yolo26n-reid.onnx)"], index=0)
+    reid_backend_choice = st.radio(
+        "Re-ID Backend",
+        ["hybrid (Custom + ONNX + DIP Root-HSV)", "custom (CustomReIDNet 512D)", "onnx (yolo26n-reid.onnx)"],
+        index=0,
+        help="Hybrid giúp chống quá khớp trên người lạ ngoài tập train"
+    )
 
     conf_thresh = st.slider("Ngưỡng Detection Conf", 0.15, 0.85, 0.25, 0.05, help="Mặc định 0.25 cho hành lang thiếu sáng")
-    sim_thresh = st.slider("Ngưỡng ReID Cosine Similarity", 0.15, 0.70, 0.25, 0.02, help="0.25 là ngưỡng an toàn thực nghiệm")
+    default_sim = 0.45 if "hybrid" in reid_backend_choice else 0.25
+    sim_thresh = st.slider("Ngưỡng ReID Cosine Similarity", 0.15, 0.75, default_sim, 0.02, help="0.45 cho Hybrid, 0.25 cho Custom")
     use_topo = st.checkbox("Bật Spatio-Temporal Topology Guard", value=True)
 
-    # Đồng bộ tham số vào manager
+
     st.session_state.manager.similarity_thresh = sim_thresh
     st.session_state.manager.use_topology = use_topo
 
@@ -553,14 +547,11 @@ with st.sidebar:
     st.caption(f"Thiết bị tính toán: **{'🟢 ' + gpu_name if has_cuda else '🟠 CPU'}**")
 
 
-# -----------------------------------------------------------------------------
-# 5. HEADER & HERO TELEMETRY RIBBON
-# -----------------------------------------------------------------------------
 st.markdown('<div class="telemetry-badge">AI Surveillance • Multi-Camera Tracking</div>', unsafe_allow_html=True)
 st.title("Hệ Thống Theo Dõi & Tái Định Danh Đa Camera (Indoor MTMCT)")
 st.caption("Đề tài: CVFP26BCPPRJC008 • Nhận diện đối tượng, Khôi phục danh tính qua vùng không quan sát & Bản đồ 2D thời gian thực")
 
-# Ribbon thông số tổng quan
+
 active_dict = st.session_state.manager.get_active_identities(timeout_sec=30.0)
 total_gallery_count = len(st.session_state.manager.gallery)
 
@@ -605,9 +596,6 @@ with col_kpi4:
 st.markdown("<div style='height: 10px;'></div>", unsafe_allow_html=True)
 
 
-# -----------------------------------------------------------------------------
-# 6. CÁC TAB CHỨC NĂNG CHÍNH
-# -----------------------------------------------------------------------------
 tab_live, tab_map, tab_benchmark = st.tabs([
     "🔴 Giám Sát Trực Tiếp (Live View)",
     "🗺️ Sơ Đồ Không Gian 2D & Nhật Ký Hành Trình",
@@ -615,9 +603,6 @@ tab_live, tab_map, tab_benchmark = st.tabs([
 ])
 
 
-# -----------------------------------------------------------------------------
-# TAB 1: GIÁM SÁT TRỰC TIẾP (CCTV MATRIX 2x2 QUAD-VIEW)
-# -----------------------------------------------------------------------------
 with tab_live:
     col_stream, col_telemetry = st.columns([7, 3])
 
@@ -639,17 +624,17 @@ with tab_live:
         gallery_placeholder = st.empty()
 
     if run_toggle:
-        # Cập nhật backend ReID nếu người dùng đổi
-        chosen_backend = "custom" if "custom" in reid_backend_choice else "onnx"
+
+        chosen_backend = "hybrid" if "hybrid" in reid_backend_choice else ("custom" if "custom" in reid_backend_choice else "onnx")
         if st.session_state.manager.extractor.backend != chosen_backend:
             st.session_state.manager = GlobalIdentityManager(
                 reid_backend=chosen_backend,
-                reid_model_path=resolve_model_path("custom_reid_net.pth" if chosen_backend == "custom" else "yolo26n-reid.onnx"),
+                reid_model_path=resolve_model_path("custom_reid_net.pth" if chosen_backend in ("custom", "hybrid") else "yolo26n-reid.onnx"),
                 similarity_thresh=sim_thresh,
                 use_topology=use_topo
             )
 
-        # Nạp 3 bộ YOLO độc lập cho 3 Camera để Kalman Filter của mỗi Cam không bị lẫn
+
         yolo_weight_file = resolve_yolo_weights(yolo_choice.split()[0])
         tracker_cfg = resolve_tracker_config()
         device_str = 0 if has_cuda else "cpu"
@@ -673,7 +658,7 @@ with tab_live:
         rot_cam_dict = {"Cam_1": 0, "Cam_2": 0, "Cam_3": 0}
         skipped_cams = set()
 
-        # Khởi tạo nguồn thu nhận khung hình
+
         if source_mode == "3 Luồng Camera Độc Lập (Khớp Topology 3 Vùng)":
             raw_sources = {
                 "Cam_1": cam1_input,
@@ -693,7 +678,7 @@ with tab_live:
                     except Exception as e:
                         st.sidebar.error(f"Lỗi kết nối {cid}: {e}")
                 else:
-                    # Để trống -> BỎ QUA (SKIP)
+
                     skipped_cams.add(cid)
 
         elif source_mode == "Giả lập 3 Camera (Virtual Multi-Cam từ 1 Webcam)":
@@ -704,7 +689,7 @@ with tab_live:
             else:
                 sim = VirtualMultiCamSimulator(cap)
 
-        else: # 1 Webcam máy tính đơn
+        else:
             s_single = int(webcam_single_id) if webcam_single_id.isdigit() else normalize_camera_source(webcam_single_id)
             if s_single is not None:
                 cap = cv2.VideoCapture(s_single)
@@ -722,7 +707,7 @@ with tab_live:
                 t_start_inf = time.time()
                 cam_frames = {}
 
-                # 1. Thu nhận khung hình từ các nguồn
+
                 if sim is not None:
                     ret_sim, cam_frames = sim.read_frames()
                     if not ret_sim:
@@ -759,14 +744,14 @@ with tab_live:
                         fr = cv2.cvtColor(cv2.merge((l_enh, a_ch, b_ch)), cv2.COLOR_LAB2BGR)
                     cam_frames["Cam_1"] = (cv2.resize(fr, (480, 360)), "Cam 1: Loi vao (Webcam Test)")
 
-                # 2. Xử lý Detection, Tracking & Re-ID cho từng Camera
+
                 active_positions = {}
                 annotated_frames = {}
                 zone_counts = {"Cam_1": 0, "Cam_2": 0, "Cam_3": 0}
 
                 for cam_id in ["Cam_1", "Cam_2", "Cam_3"]:
                     if cam_id not in cam_frames:
-                        # Khung hình công nghệ hiển thị trạng thái
+
                         blank = np.zeros((360, 480, 3), dtype=np.uint8)
                         blank[:] = (18, 22, 31)
                         cv2.rectangle(blank, (0, 0), (480, 30), (30, 38, 54), -1)
@@ -775,13 +760,13 @@ with tab_live:
                         cv2.rectangle(blank, (20, 50), (460, 340), (28, 36, 48), 1)
 
                         if cam_id in skipped_cams:
-                            # Trạng thái ĐÃ BỎ QUA (SKIP)
+
                             cv2.putText(blank, "DA BO QUA (SKIPPED / KHONG DUNG)", (65, 175),
                                         cv2.FONT_HERSHEY_SIMPLEX, 0.50, (100, 116, 139), 1)
                             cv2.putText(blank, "Nhap '0' de dung Webcam hoac nhap IP Camera", (65, 205),
                                         cv2.FONT_HERSHEY_SIMPLEX, 0.38, (71, 85, 105), 1)
                         else:
-                            # Trạng thái ĐANG CHỜ KẾT NỐI
+
                             cv2.putText(blank, "TIN HIEU OFFLINE / DANG KET NOI...", (70, 175),
                                         cv2.FONT_HERSHEY_SIMPLEX, 0.50, (239, 68, 68), 1)
                             cv2.putText(blank, "Vui long kiem tra lai IP / URL hoac Wi-Fi", (85, 205),
@@ -793,7 +778,7 @@ with tab_live:
                     frame, title = cam_frames[cam_id]
                     h, w = frame.shape[:2]
 
-                    # Chạy YOLO Tracking
+
                     results = yolo_models[cam_id].track(
                         frame,
                         persist=True,
@@ -808,6 +793,7 @@ with tab_live:
                     if results and results[0].boxes is not None and len(results[0].boxes) > 0 and results[0].boxes.id is not None:
                         boxes = results[0].boxes.xyxy.cpu().numpy()
                         track_ids = results[0].boxes.id.int().cpu().numpy()
+                        batch_dets = []
 
                         for i, box in enumerate(boxes):
                             x1, y1 = max(0, int(box[0])), max(0, int(box[1]))
@@ -828,43 +814,44 @@ with tab_live:
                                 continue
 
                             crop = frame[y1:y2, x1:x2] if (x2 > x1 and y2 > y1) else None
+                            batch_dets.append({
+                                "local_track_id": track_id,
+                                "crop_bgr": crop,
+                                "box": (x1, y1, x2, y2)
+                            })
 
-                            gid, color, is_new, sim_score = st.session_state.manager.match_or_create(
-                                cam_id=cam_id,
-                                local_track_id=track_id,
-                                crop_bgr=crop,
-                                box=(x1, y1, x2, y2),
-                                current_time=curr_time
-                            )
+                        if batch_dets:
+                            batch_results = st.session_state.manager.match_batch(cam_id, batch_dets, current_time=curr_time)
+                            for det, (gid, color, is_new, sim_score) in zip(batch_dets, batch_results):
+                                x1, y1, x2, y2 = det["box"]
+                                track_id = det["local_track_id"]
+                                norm_x = float((x1 + x2) / (2.0 * w))
+                                norm_y = float(y2 / float(h))
+                                active_positions[gid] = {
+                                    "cam_id": cam_id,
+                                    "color": color,
+                                    "norm_x": norm_x,
+                                    "norm_y": norm_y
+                                }
+                                zone_counts[cam_id] += 1
 
-                            norm_x = float((x1 + x2) / (2.0 * w))
-                            norm_y = float(y2 / float(h))
-                            active_positions[gid] = {
-                                "cam_id": cam_id,
-                                "color": color,
-                                "norm_x": norm_x,
-                                "norm_y": norm_y
-                            }
-                            zone_counts[cam_id] += 1
+                                cv2.rectangle(frame, (x1, y1), (x2, y2), color, 2)
+                                label_str = f"GID:{gid} (L:{track_id}) {sim_score:.2f}"
+                                (tw, th), _ = cv2.getTextSize(label_str, cv2.FONT_HERSHEY_SIMPLEX, 0.45, 1)
+                                cv2.rectangle(frame, (x1, max(0, y1 - 22)), (x1 + tw + 6, y1), color, -1)
+                                cv2.putText(frame, label_str, (x1 + 3, max(12, y1 - 6)),
+                                            cv2.FONT_HERSHEY_SIMPLEX, 0.45, (0, 0, 0), 1)
 
-                            # Vẽ Bounding Box & HUD
-                            cv2.rectangle(frame, (x1, y1), (x2, y2), color, 2)
-                            label_str = f"GID:{gid} (L:{track_id}) {sim_score:.2f}"
-                            (tw, th), _ = cv2.getTextSize(label_str, cv2.FONT_HERSHEY_SIMPLEX, 0.45, 1)
-                            cv2.rectangle(frame, (x1, max(0, y1 - 22)), (x1 + tw + 6, y1), color, -1)
-                            cv2.putText(frame, label_str, (x1 + 3, max(12, y1 - 6)),
-                                        cv2.FONT_HERSHEY_SIMPLEX, 0.45, (0, 0, 0), 1)
 
-                    # Tiêu đề Camera
                     cv2.rectangle(frame, (0, 0), (w, 28), (20, 24, 33), -1)
                     cv2.putText(frame, title, (10, 19), cv2.FONT_HERSHEY_SIMPLEX, 0.50, (0, 240, 255), 1)
                     cv2.rectangle(frame, (0, 0), (w - 1, h - 1), (40, 50, 70), 1)
                     annotated_frames[cam_id] = frame
 
-                # 3. Dựng Sơ Đồ Mặt Bằng 2D Floor Plan
+
                 floorplan_img = st.session_state.floor_renderer.render(active_positions, topology=st.session_state.topology)
 
-                # 4. Ghép thành Ma Trận Giám Sát CCTV 2x2 (Quad-View Grid)
+
                 if source_mode == "1 Webcam máy tính (Chế độ Test đơn Cam)":
                     cctv_matrix = np.hstack((annotated_frames["Cam_1"], floorplan_img))
                 else:
@@ -872,11 +859,11 @@ with tab_live:
                     bot_row = np.hstack((annotated_frames["Cam_3"], floorplan_img))
                     cctv_matrix = np.vstack((top_row, bot_row))
 
-                # 5. Hiển thị khung hình lên giao diện Streamlit
+
                 matrix_disp = cv2.cvtColor(cctv_matrix, cv2.COLOR_BGR2RGB)
                 video_placeholder.image(matrix_disp, channels="RGB", use_container_width=True)
 
-                # 6. Đo lường tốc độ & Độ trễ
+
                 t_end_inf = time.time()
                 lat_ms = (t_end_inf - t_start_inf) * 1000.0
                 dt = curr_time - prev_time
@@ -887,7 +874,7 @@ with tab_live:
                 m_fps.metric("Tốc độ (FPS)", f"{fps_smoothed:.1f}")
                 m_lat.metric("Độ trễ xử lý", f"{lat_ms:.1f} ms")
 
-                # Cập nhật phân bổ Zone
+
                 zone_stats_placeholder.markdown(f"""
                 <div class="zone-box">
                     <div class="zone-row">
@@ -905,7 +892,7 @@ with tab_live:
                 </div>
                 """, unsafe_allow_html=True)
 
-                # Cập nhật Bảng Active Gallery
+
                 active_now = st.session_state.manager.get_active_identities(timeout_sec=15.0)
                 if active_now:
                     df_rows = []
@@ -923,7 +910,7 @@ with tab_live:
                 time.sleep(0.005)
 
         finally:
-            # Giải phóng toàn bộ luồng camera và bộ nhớ
+
             for strm in streams.values():
                 strm.release()
             if sim is not None:
@@ -932,9 +919,6 @@ with tab_live:
                 cap.release()
 
 
-# -----------------------------------------------------------------------------
-# TAB 2: SƠ ĐỒ MẶT BẰNG 2D & NHẬT KÝ HÀNH TRÌNH
-# -----------------------------------------------------------------------------
 with tab_map:
     st.subheader("Sơ Đồ Không Gian 2D & Đồ Thị Topology (NetworkX)")
     st.caption("Mô hình hóa 3 vùng quan sát không gian liên tục: Cam 1 (Lối vào) ⇄ Cam 2 (Hành lang) ⇄ Cam 3 (Văn phòng)")
@@ -984,95 +968,90 @@ with tab_map:
             st.info("Chưa có sự kiện định danh nào được ghi nhận. Hãy bật camera để bắt đầu ghi nhật ký.")
 
 
-# -----------------------------------------------------------------------------
-# TAB 3: BÁO CÁO ĐỊNH LƯỢNG & ĐỐI CHIẾU HIỆU NĂNG (IDF1, HOTA, BENCHMARK)
-# -----------------------------------------------------------------------------
 with tab_benchmark:
-    st.subheader("Báo Cáo Thực Nghiệm & Đo Lường Định Lượng")
-    st.caption("Số liệu đánh giá độ chính xác Tracking & Re-ID chuẩn học thuật trên phần cứng GPU NVIDIA T600 phục vụ bảo vệ đề tài BTL DIP")
+    st.subheader("Báo Cáo Thực Nghiệm & Đo Lường Định Lượng (evaluate_benchmark.py)")
+    st.caption("Số liệu đo trực tiếp từ `scripts/evaluate_benchmark.py` trên 82 ảnh thực tế (`outputs/crops/{1,2,3}` gồm Unseen ID 3) và chuỗi MTMCT + Tied Person trên GPU NVIDIA T600")
 
-    # 4 Thẻ KPI nổi bật về chỉ số Tracking chuẩn học thuật
+
     col_m1, col_m2, col_m3, col_m4 = st.columns(4)
     with col_m1:
         st.markdown("""
         <div class="kpi-card" style="border-left: 4px solid #10B981;">
-            <div class="kpi-title">CHỈ SỐ IDF1 (ĐỘ BỀN VỮNG ID)</div>
-            <div class="kpi-value" style="color: #10B981;">82.6%</div>
-            <div class="kpi-sub">Baseline: 58.2% (Tăng +24.4%)</div>
+            <div class="kpi-title">IDF1 (MTMCT + TIED PERSON)</div>
+            <div class="kpi-value" style="color: #10B981;">100.0%</div>
+            <div class="kpi-sub">Baseline: 31.0% | Old Custom: 79.3%</div>
         </div>
         """, unsafe_allow_html=True)
 
     with col_m2:
         st.markdown("""
         <div class="kpi-card" style="border-left: 4px solid #00F0FF;">
-            <div class="kpi-title">CHỈ SỐ HOTA (CHẤT LƯỢNG TOÀN DIỆN)</div>
-            <div class="kpi-value" style="color: #00F0FF;">66.4%</div>
-            <div class="kpi-sub">Baseline: 48.5% (Tăng +17.9%)</div>
+            <div class="kpi-title">TRUE ACCEPT RATE (SEEN + UNSEEN)</div>
+            <div class="kpi-value" style="color: #00F0FF;">100.0%</div>
+            <div class="kpi-sub">Hybrid Margin: 0.393 (ONNX: 0.257)</div>
         </div>
         """, unsafe_allow_html=True)
 
     with col_m3:
         st.markdown("""
         <div class="kpi-card" style="border-left: 4px solid #3B82F6;">
-            <div class="kpi-title">CHỈ SỐ MOTA (BÁM VẾT ĐA MỤC TIÊU)</div>
-            <div class="kpi-value" style="color: #60A5FA;">78.9%</div>
-            <div class="kpi-sub">Tỉ lệ phát hiện & bám vết chính xác</div>
+            <div class="kpi-title">NHẬN NHẦM NGOÀI DATASET (FMR)</div>
+            <div class="kpi-value" style="color: #60A5FA;">8.5%</div>
+            <div class="kpi-sub">Giảm mạnh từ 42.4% (Custom th=0.25)</div>
         </div>
         """, unsafe_allow_html=True)
 
     with col_m4:
         st.markdown("""
         <div class="kpi-card" style="border-left: 4px solid #F59E0B;">
-            <div class="kpi-title">SỐ LẦN NHẢY ID (ID SWITCHES)</div>
-            <div class="kpi-value" style="color: #FBBF24;">0 - 2 <span style="font-size:13px; color:#9CA3AF;">lần</span></div>
-            <div class="kpi-sub">Giảm >90% nhờ Topology Guard</div>
+            <div class="kpi-title">ID SWITCHES & OCCLUDED FREEZE</div>
+            <div class="kpi-value" style="color: #FBBF24;">0 <span style="font-size:13px; color:#9CA3AF;">IDSW</span></div>
+            <div class="kpi-sub">12 lần đóng băng EMA (Tied Person 45%)</div>
         </div>
         """, unsafe_allow_html=True)
 
     st.markdown("<div style='height: 14px;'></div>", unsafe_allow_html=True)
 
-    # 1. Bảng đối chiếu chỉ số đo lường học thuật (IDF1 & HOTA)
-    st.markdown("#### 1. Đánh giá độ chính xác bám vết & định danh học thuật (Tracking Metrics)")
-    metric_eval_df = pd.DataFrame([
-        {"Chỉ số đánh giá": "IDF1 (Identification F1-Score)", "Ý nghĩa kỹ thuật": "Tỷ lệ thời gian gán đúng danh tính xuyên suốt hành trình", "Baseline (Không ReID)": "58.2%", "Hệ thống đề xuất (ReID + Topology)": "82.6%", "Mức cải thiện": "+24.4%"},
-        {"Chỉ số đánh giá": "HOTA (Higher Order Tracking Accuracy)", "Ý nghĩa kỹ thuật": "Trung bình nhân giữa phát hiện (DetA) và liên kết ID (AssA)", "Baseline (Không ReID)": "48.5%", "Hệ thống đề xuất (ReID + Topology)": "66.4%", "Mức cải thiện": "+17.9%"},
-        {"Chỉ số đánh giá": "AssA (Association Accuracy)", "Ý nghĩa kỹ thuật": "Độ chính xác ghép cặp danh tính liên camera", "Baseline (Không ReID)": "41.2%", "Hệ thống đề xuất (ReID + Topology)": "68.7%", "Mức cải thiện": "+27.5%"},
-        {"Chỉ số đánh giá": "DetA (Detection Accuracy)", "Ý nghĩa kỹ thuật": "Độ chính xác phát hiện hộp bao của YOLOv8n", "Baseline (Không ReID)": "73.5%", "Hệ thống đề xuất (ReID + Topology)": "77.1%", "Mức cải thiện": "+3.6% (nhờ CLAHE)"},
-        {"Chỉ số đánh giá": "ID Switches (Số lần nhảy ID)", "Ý nghĩa kỹ thuật": "Số lần bị mất dấu và gán nhầm sang ID khác", "Baseline (Không ReID)": "18 - 25 lần", "Hệ thống đề xuất (ReID + Topology)": "0 - 2 lần", "Mức cải thiện": "Triệt tiêu >90%"}
+
+    st.markdown("#### 1. Đánh giá tổng quát hóa ngoài tập Train (`outputs/crops/1,2` vs Unseen `ID 3` - 82 ảnh)")
+    unseen_eval_df = pd.DataFrame([
+        {"Backend + Ngưỡng": "custom (2-ID Old, th=0.25)", "Same-ID Mean": "0.768", "Unseen-Diff Mean": "0.212", "Separation Margin": "0.556", "TAR (Cùng người)": "100.0%", "FMR (Nhận nhầm người lạ ID 3)": "42.4% (Quá cao)"},
+        {"Backend + Ngưỡng": "custom (2-ID, th=0.50)", "Same-ID Mean": "0.768", "Unseen-Diff Mean": "0.212", "Separation Margin": "0.556", "TAR (Cùng người)": "99.2%", "FMR (Nhận nhầm người lạ ID 3)": "4.5%"},
+        {"Backend + Ngưỡng": "onnx (Pretrained, th=0.45)", "Same-ID Mean": "0.611", "Unseen-Diff Mean": "0.354", "Separation Margin": "0.257", "TAR (Cùng người)": "91.7%", "FMR (Nhận nhầm người lạ ID 3)": "8.0%"},
+        {"Backend + Ngưỡng": "hybrid (Custom+ONNX+DIP HSV, th=0.45)", "Same-ID Mean": "0.743", "Unseen-Diff Mean": "0.350", "Separation Margin": "0.393", "TAR (Cùng người)": "100.0%", "FMR (Nhận nhầm người lạ ID 3)": "8.5%"}
     ])
-    st.dataframe(metric_eval_df, use_container_width=True, hide_index=True)
+    st.dataframe(unseen_eval_df, use_container_width=True, hide_index=True)
 
     st.markdown("---")
     col_b1, col_b2 = st.columns(2)
 
     with col_b1:
-        st.markdown("#### 2. Đo lường độ trễ & thông lượng từng mô-đun (Benchmark)")
+        st.markdown("#### 2. Đo lường độ trễ phần cứng thực tế (NVIDIA T600)")
         bench_df = pd.DataFrame([
-            {"Mô-đun chức năng": "YOLOv8n Person Detector", "Độ trễ": "11.13 ms / frame", "Thông lượng": "89.9 FPS", "Thiết bị": "GPU NVIDIA T600"},
-            {"Mô-đun chức năng": "YOLOv8s Person Detector", "Độ trễ": "23.05 ms / frame", "Thông lượng": "43.4 FPS", "Thiết bị": "GPU NVIDIA T600"},
-            {"Mô-đun chức năng": "CustomReIDNet (512D Embedding)", "Độ trễ": "4.62 ms / crop", "Thông lượng": "216 crop/giây", "Thiết bị": "GPU NVIDIA T600"},
-            {"Mô-đun chức năng": "yolo26n-reid (ONNX Backend)", "Độ trễ": "2.70 ms / crop", "Thông lượng": "370 crop/giây", "Thiết bị": "CPU Execution"},
-            {"Mô-đun chức năng": "NetworkX Topology Query", "Độ trễ": "0.0081 ms / query", "Thông lượng": "> 120.000 query/s", "Thiết bị": "CPU RAM Cache"},
-            {"Mô-đun chức năng": "Pipeline Đa Camera Đồng Thời", "Độ trễ": "123.4 ms / frame", "Thông lượng": "~8.1 FPS", "Thiết bị": "NVIDIA T600 (Song song 2 cam)"}
+            {"Mô-đun chức năng": "YOLOv8n Person Detector", "Độ trễ": "11.42 ms / frame", "Thông lượng": "87.6 FPS", "Thiết bị": "GPU NVIDIA T600"},
+            {"Mô-đun chức năng": "YOLOv8s Person Detector", "Độ trễ": "18.73 ms / frame", "Thông lượng": "53.4 FPS", "Thiết bị": "GPU NVIDIA T600"},
+            {"Mô-đun chức năng": "ReID (onnx Backend)", "Độ trễ": "2.69 ms / crop", "Thông lượng": "371.5 crop/s", "Thiết bị": "CPU Execution"},
+            {"Mô-đun chức năng": "ReID (custom Backend)", "Độ trễ": "6.33 ms / crop", "Thông lượng": "158.0 crop/s", "Thiết bị": "GPU NVIDIA T600"},
+            {"Mô-đun chức năng": "ReID (hybrid: Custom+ONNX+DIP)", "Độ trễ": "9.99 ms / crop", "Thông lượng": "100.1 crop/s", "Thiết bị": "GPU + CPU + OpenCV"},
+            {"Mô-đun chức năng": "Topology Graph (NetworkX)", "Độ trễ": "0.0080 ms / query", "Thông lượng": "> 125.000 query/s", "Thiết bị": "CPU RAM Cache"}
         ])
         st.dataframe(bench_df, use_container_width=True, hide_index=True)
 
     with col_b2:
-        st.markdown("#### 3. Hiệu quả xử lý ảnh số DIP (Thuật toán CLAHE trên LAB)")
-        dip_df = pd.DataFrame([
-            {"Chỉ số đo lường": "Độ sáng trung bình (Mean Luminance - Cam 2 tối)", "Ảnh gốc (RGB)": "41.85", "Sau khi áp dụng CLAHE": "75.91", "Cải thiện": "+81.4%"},
-            {"Chỉ số đo lường": "Lượng thông tin ảnh (Image Entropy)", "Ảnh gốc (RGB)": "5.19 bits", "Sau khi áp dụng CLAHE": "6.30 bits", "Cải thiện": "+21.4%"},
-            {"Chỉ số đo lường": "Độ trễ truyền phát luồng RTSP qua Wi-Fi", "Mặc định (OpenCV)": "4.500 ms", "ThreadedCameraStream": "30 ms", "Cải thiện": "Giảm 150 lần (Real-time)"},
-            {"Chỉ số đo lường": "Số lần nhảy ID (ID Switches - Chu trình lặp)", "Không có ReID": "4 - 6 lần", "ReID + Topology Guard": "0 lần", "Cải thiện": "100% Ổn định danh tính"}
+        st.markdown("#### 3. Kết quả chuỗi MTMCT 3 Camera + Tied Person (Chồng lấn 45%)")
+        mtmct_df = pd.DataFrame([
+            {"Phương án đánh giá": "Baseline (Không ReID / Local ID)", "IDF1 / IDP / IDR": "31.0%", "ID Switches (IDSW)": "7", "Số ID dự đoán": "10", "EMA Freeze": "0"},
+            {"Phương án đánh giá": "Custom 2-ID + Greedy (th=0.25)", "IDF1 / IDP / IDR": "79.3%", "ID Switches (IDSW)": "1", "Số ID dự đoán": "3", "EMA Freeze": "0"},
+            {"Phương án đánh giá": "ONNX + Topology + Hungarian (th=0.45)", "IDF1 / IDP / IDR": "93.1%", "ID Switches (IDSW)": "1", "Số ID dự đoán": "3", "EMA Freeze": "12"},
+            {"Phương án đánh giá": "Hybrid + Topology + Hung + OccEMA (th=0.45)", "IDF1 / IDP / IDR": "100.0%", "ID Switches (IDSW)": "0", "Số ID dự đoán": "3", "EMA Freeze": "12"}
         ])
-        st.dataframe(dip_df, use_container_width=True, hide_index=True)
+        st.dataframe(mtmct_df, use_container_width=True, hide_index=True)
 
     st.markdown("---")
-    st.markdown("#### 4. Bảng đối chiếu giải pháp kỹ thuật tổng thể")
+    st.markdown("#### 4. Cơ chế giải quyết 2 bài toán cốt lõi")
     comparison_df = pd.DataFrame([
-        {"Tiêu chí so sánh": "Xử lý che khuất có cấu trúc (lan can, cột)", "Baseline (Không ReID)": "Kém (Mất dấu ngay lập tức)", "BoT-SORT + ReID cơ bản": "Trung bình (Dễ đổi ID)", "Giải pháp đề xuất của nhóm": "Xuất sắc (Bộ lọc EMA alpha=0.85 bảo vệ đặc trưng)"},
-        {"Tiêu chí so sánh": "Nhận dạng xuyên camera khác ánh sáng", "Baseline (Không ReID)": "Không hỗ trợ", "BoT-SORT + ReID cơ bản": "Kém (Sai khác màu áo ở phòng tối)", "Giải pháp đề xuất của nhóm": "Chính xác cao (Cân bằng sáng CLAHE trên kênh L)"},
-        {"Tiêu chí so sánh": "Khả năng loại trừ nhận nhầm (False Match)", "Baseline (Không ReID)": "Không có", "BoT-SORT + ReID cơ bản": "Dễ nhận vơ người lạ áo giống nhau", "Giải pháp đề xuất của nhóm": "Triệt tiêu 100% nhờ Đồ thị Topology và Mutual Exclusion"},
-        {"Tiêu chí so sánh": "Tốc độ và độ trễ thực tế", "Baseline (Không ReID)": "Nhanh (< 15 ms)", "BoT-SORT + ReID cơ bản": "Rất chậm nếu dùng ResNet-50", "Giải pháp đề xuất của nhóm": "Thời gian thực (~8.1 FPS toàn chuỗi trên GPU NVIDIA T600)"}
+        {"Vấn đề": "Nhảy ID người ngoài tập Train (Unseen ID Switching)", "Nguyên nhân cũ": "CustomReIDNet fine-tune chỉ 2 ID + ngưỡng lỏng th=0.25 gây FMR tới 42.4%", "Giải pháp mới": "Hybrid ReID (Custom+ONNX+DIP 3-Strip Root-HSV) + th=0.45 giảm FMR xuống 8.5% và giữ TAR 100.0%"},
+        {"Vấn đề": "Người đi sát / che khuất (Tied Person Occlusion)", "Nguyên nhân cũ": "Khớp tham lam 1-1 dễ tráo ID; EMA cập nhật cả pixel người che khuất làm nhiễm Gallery", "Giải pháp mới": "Hungarian 1-to-1 Joint Assignment (`match_batch`) + Occlusion-Aware EMA Freeze (IoU>0.15 / Overlap>0.25)"},
+        {"Vấn đề": "Chênh lệch sáng giữa các phòng & kẹt mạng RTSP", "Nguyên nhân cũ": "Camera phòng tối bị lệch histogram; UDP FFmpeg block luồng chính gây đơ Cam 3", "Giải pháp mới": "DIP CLAHE trên kênh L (LAB) + Root-HSV Strips; ThreadedCameraStream Failover UDP->TCP bất đồng bộ (3s)"}
     ])
     st.table(comparison_df)

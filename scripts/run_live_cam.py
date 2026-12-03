@@ -19,7 +19,7 @@ import cv2
 import torch
 from ultralytics import YOLO
 
-# Đảm bảo đường dẫn root có trong sys.path
+
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
 
 if sys.stdout.encoding.lower() != 'utf-8':
@@ -44,9 +44,9 @@ def parse_args():
                         help="Backend ReID: 'custom' (Customized Metric Learning Net) hoặc 'onnx' (File có sẵn)")
     parser.add_argument("--no_flip", dest="flip", action="store_false", help="Tắt chế độ lật như gương")
     parser.set_defaults(flip=True)
-    parser.add_argument("--save_crops", action="store_true", default=True, 
+    parser.add_argument("--save_crops", action="store_true", default=True,
                         help="Tự động thu thập ảnh crop vào outputs/crops/<id>/ để train")
-    parser.add_argument("--crop_interval", type=int, default=12, 
+    parser.add_argument("--crop_interval", type=int, default=12,
                         help="Khoảng cách số frame giữa 2 lần lưu ảnh crop")
     return parser.parse_args()
 
@@ -56,18 +56,17 @@ def draw_fancy_box(img, pt1, pt2, color, thickness=2, corner_len=15):
     x1, y1 = pt1
     x2, y2 = pt2
     cv2.rectangle(img, (x1, y1), (x2, y2), color, 1)
-    
-    # 4 góc
-    # Top-Left
+
+
     cv2.line(img, (x1, y1), (x1 + corner_len, y1), color, thickness)
     cv2.line(img, (x1, y1), (x1, y1 + corner_len), color, thickness)
-    # Top-Right
+
     cv2.line(img, (x2, y1), (x2 - corner_len, y1), color, thickness)
     cv2.line(img, (x2, y1), (x2, y1 + corner_len), color, thickness)
-    # Bottom-Left
+
     cv2.line(img, (x1, y2), (x1 + corner_len, y2), color, thickness)
     cv2.line(img, (x1, y2), (x1, y2 - corner_len), color, thickness)
-    # Bottom-Right
+
     cv2.line(img, (x2, y2), (x2 - corner_len, y2), color, thickness)
     cv2.line(img, (x2, y2), (x2, y2 - corner_len), color, thickness)
 
@@ -75,7 +74,7 @@ def draw_fancy_box(img, pt1, pt2, color, thickness=2, corner_len=15):
 def main():
     args = parse_args()
 
-    # Kiểm tra CUDA
+
     device = 0 if torch.cuda.is_available() else "cpu"
     device_name = torch.cuda.get_device_name(0) if torch.cuda.is_available() else "CPU"
     print("=" * 65)
@@ -86,35 +85,35 @@ def main():
     print(f"[*] Phím tắt: 'q'=Thoát | 'r'=Reset Gallery | 's'=Chụp ảnh | 'h'=Ẩn/Hiện HUD")
     print("=" * 65)
 
-    # Khởi tạo YOLO và Global Manager
+
     print("[*] Đang tải model YOLOv8 và ReID Extractor...")
     yolo_model = YOLO(resolve_yolo_weights(args.model))
     global_mgr = GlobalIdentityManager(
         reid_backend=args.reid_backend,
         reid_model_path="custom_reid_net.pth" if args.reid_backend == "custom" else "yolo26n-reid.onnx",
         similarity_thresh=args.sim_thresh,
-        use_topology=False  # Đơn camera không cần ép topology
+        use_topology=False
     )
 
-    # Mở Camera / Nguồn video
+
     source_val = int(args.source) if args.source.isdigit() else args.source
     cap = cv2.VideoCapture(source_val)
     if not cap.isOpened():
         print(f"[!] LỖI: Không thể mở camera hoặc nguồn video '{args.source}'.")
         sys.exit(1)
 
-    # Thiết lập độ phân giải camera (720p nếu webcam hỗ trợ)
+
     cap.set(cv2.CAP_PROP_FRAME_WIDTH, 1280)
     cap.set(cv2.CAP_PROP_FRAME_HEIGHT, 720)
 
-    # Chuẩn bị file log
+
     os.makedirs("outputs", exist_ok=True)
     log_file_path = "outputs/live_tracks.csv"
     log_file = open(log_file_path, "w", newline="", encoding="utf-8")
     csv_writer = csv.writer(log_file)
     csv_writer.writerow(["timestamp", "global_id", "local_track_id", "x1", "y1", "x2", "y2", "conf", "sim"])
 
-    # Biến trạng thái hiển thị & thu thập data
+
     show_hud = True
     is_mirror = args.flip
     auto_save_crops = args.save_crops
@@ -138,19 +137,19 @@ def main():
                 print("[*] Mất tín hiệu camera hoặc hết video.")
                 break
 
-            # Lật khung hình như soi gương (Mirror Mode)
+
             if is_mirror:
                 frame = cv2.flip(frame, 1)
 
             h, w = frame.shape[:2]
             current_time = time.time()
 
-            # Tracking từng frame bằng YOLO
+
             results = yolo_model.track(
                 frame,
                 persist=True,
                 tracker=tracker_cfg,
-                classes=[0],        # class 0 = Person
+                classes=[0],
                 conf=args.conf,
                 imgsz=args.imgsz,
                 device=device,
@@ -169,10 +168,10 @@ def main():
                     x1, y1 = max(0, int(box[0])), max(0, int(box[1]))
                     x2, y2 = min(w, int(box[2])), min(h, int(box[3]))
 
-                    # Lấy ảnh crop người để ReID
+
                     crop = frame[y1:y2, x1:x2] if (x2 > x1 and y2 > y1) else None
 
-                    # Gán hoặc khôi phục Global ID thông qua ReID
+
                     gid, color, is_new, sim = global_mgr.match_or_create(
                         cam_id="Cam_Live",
                         local_track_id=int(track_id),
@@ -181,13 +180,13 @@ def main():
                         current_time=current_time
                     )
 
-                    # Ghi log CSV
+
                     csv_writer.writerow([
                         f"{current_time:.2f}", gid, int(track_id),
                         x1, y1, x2, y2, f"{conf:.2f}", f"{sim:.2f}"
                     ])
 
-                    # Tự động thu thập ảnh crop người vào outputs/crops/<gid>/ để train model
+
                     if auto_save_crops and crop is not None:
                         last_saved = last_saved_frame.get(gid, -args.crop_interval)
                         if frame_idx - last_saved >= args.crop_interval and (x2 - x1) >= 40 and (y2 - y1) >= 80:
@@ -198,14 +197,14 @@ def main():
                             last_saved_frame[gid] = frame_idx
                             total_crops_saved += 1
 
-                    # Vẽ Bounding Box
+
                     draw_fancy_box(frame, (x1, y1), (x2, y2), color, thickness=2)
 
-                    # Nhãn thông tin Global ID
+
                     tag_text = f"Global ID: {gid}"
                     sub_text = f"ReID Sim: {sim:.2f}" if sim > 0 else "New Track"
-                    
-                    # Nền nhãn
+
+
                     (tw, th), _ = cv2.getTextSize(tag_text, cv2.FONT_HERSHEY_SIMPLEX, 0.55, 1)
                     cv2.rectangle(frame, (x1, max(0, y1 - 32)), (x1 + max(tw, 90) + 10, y1), color, -1)
                     cv2.putText(
@@ -217,16 +216,16 @@ def main():
                         cv2.FONT_HERSHEY_SIMPLEX, 0.38, (40, 40, 40), 1
                     )
 
-            # Tính FPS
+
             now = time.time()
             dt = now - prev_time
             prev_time = now
             if dt > 0:
                 fps_smooth = 0.9 * fps_smooth + 0.1 * (1.0 / dt)
 
-            # Vẽ HUD thông tin
+
             if show_hud:
-                # Panel nền mờ góc trái trên
+
                 overlay = frame.copy()
                 cv2.rectangle(overlay, (10, 10), (330, 165), (20, 20, 20), -1)
                 cv2.addWeighted(overlay, 0.7, frame, 0.3, 0, frame)
@@ -237,14 +236,14 @@ def main():
                 cv2.putText(frame, f"Device: {device_name}", (20, 80), cv2.FONT_HERSHEY_SIMPLEX, 0.42, (200, 200, 200), 1)
                 cv2.putText(frame, f"Dang co: {current_persons_count} nguoi trong khung hinh", (20, 102), cv2.FONT_HERSHEY_SIMPLEX, 0.45, (0, 255, 0), 1)
                 cv2.putText(frame, f"Tong Global IDs da luu: {len(global_mgr.gallery)}", (20, 124), cv2.FONT_HERSHEY_SIMPLEX, 0.45, (255, 200, 0), 1)
-                
-                # Trạng thái thu thập Data
+
+
                 crop_status = f"Thu data: {'BAT (' + str(total_crops_saved) + ' anh da luu)' if auto_save_crops else 'TAT'}"
-                cv2.putText(frame, crop_status, (20, 146), cv2.FONT_HERSHEY_SIMPLEX, 0.42, 
+                cv2.putText(frame, crop_status, (20, 146), cv2.FONT_HERSHEY_SIMPLEX, 0.42,
                             (0, 220, 255) if auto_save_crops else (120, 120, 120), 1)
 
-                # Dòng trợ giúp phía dưới
-                cv2.putText(frame, "[q]: Thoat | [r]: Reset | [c]: Bat/Tat Thu Data | [s]: Chup anh | [m]: Lat guong | [h]: An HUD", 
+
+                cv2.putText(frame, "[q]: Thoat | [r]: Reset | [c]: Bat/Tat Thu Data | [s]: Chup anh | [m]: Lat guong | [h]: An HUD",
                             (15, h - 15), cv2.FONT_HERSHEY_SIMPLEX, 0.42, (220, 220, 220), 1)
 
             cv2.imshow(window_name, frame)
